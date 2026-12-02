@@ -12,9 +12,9 @@ import type { LoginApplicationService } from '@/application/services/auth/login.
 import { BaseApplicationService } from '../base/base.application.service';
 
 /**
- * Runs user updates that end the user's sessions: a new password, or a status other than `active`, revokes every
- * active login session in the same transaction as the update, and the revoked sessions are dropped from the cache once
- * it commits.
+ * Runs the user writes that end the user's sessions: a delete, a new password, or a status other than `active`
+ * revokes every active login session in the same transaction as the write, and the revoked sessions are dropped from
+ * the cache once it commits.
  *
  * @extends BaseApplicationService
  */
@@ -64,6 +64,38 @@ export class UserApplicationService extends BaseApplicationService {
         ? await this.loginService.revokeAllForUser(id, { session })
         : [];
       return { user: updated, revoked: revokedRecords };
+    });
+
+    // After the commit: evicting earlier would let a concurrent read re-trust a row the transaction then revoked.
+    await this.loginApplicationService.evictLoginRecords(revoked);
+    return user;
+  }
+
+  /**
+   * Delete a user by its id, in one transaction that also revokes every active session of the user. Once it commits,
+   * the revoked sessions are dropped from the cache, so none of them validates again.
+   *
+   * @param {string} id - The user id.
+   * @param {number} [version] - The version of the user the caller read. Without a version the delete applies to the
+   * user as it is read here.
+   * @returns {Promise<User>} The deleted user.
+   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given id, or a login record is deleted while
+   * it is being revoked.
+   * @throws {DomainServiceError} CONFLICT when `version` is not the user's current version, or the user or one of its
+   * login records changed during the delete.
+   * @throws {DomainServiceError} VALIDATION_ERROR when the id is malformed.
+   * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
+   * @throws {InfrastructureError} CONNECTION_ERROR when the database cannot be reached while running or committing
+   * the transaction.
+   * @throws {PersistanceError} when the database otherwise fails while running, committing or aborting the
+   * transaction.
+   */
+  async delete(id: string, version?: number): Promise<User> {
+    const { user, revoked } = await this.dbTransaction(async ({ session }) => {
+      // The delete runs first, so a stale version or a missing user fails before any login record is touched.
+      const deleted = await this.userService.delete(id, version, { session });
+      const revokedRecords = await this.loginService.revokeAllForUser(id, { session });
+      return { user: deleted, revoked: revokedRecords };
     });
 
     // After the commit: evicting earlier would let a concurrent read re-trust a row the transaction then revoked.

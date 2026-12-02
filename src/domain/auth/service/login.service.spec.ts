@@ -132,6 +132,35 @@ describe('LoginService', () => {
     });
   });
 
+  describe('getSessionUser', () => {
+    it('returns the user of an active account', async () => {
+      const transactionOptions = { session: 'session-1' };
+      const active = user();
+      userRepository.findById.mockResolvedValue(active);
+
+      await expect(service.getSessionUser(USER_ID, transactionOptions)).resolves.toBe(active);
+      expect(userRepository.findById).toHaveBeenCalledWith(USER_ID, transactionOptions);
+    });
+
+    it('refuses the session of a user that no longer exists', async () => {
+      userRepository.findById.mockResolvedValue(null);
+
+      await expect(service.getSessionUser(USER_ID)).rejects.toMatchObject({
+        type: 'AUTHENTICATION_ERROR',
+        message: 'The account of this session no longer exists',
+      });
+    });
+
+    it('refuses the session of a suspended user', async () => {
+      userRepository.findById.mockResolvedValue(user({ status: 'suspended' }));
+
+      await expect(service.getSessionUser(USER_ID)).rejects.toMatchObject({
+        type: 'AUTHENTICATION_ERROR',
+        message: 'This account is suspended',
+      });
+    });
+  });
+
   describe('suspended users', () => {
     it('refuses to log in a suspended user with the correct password', async () => {
       await expect(service.login(user({ status: 'suspended' }), PASSWORD)).rejects.toMatchObject({

@@ -209,18 +209,6 @@ export class LoginApplicationService extends BaseApplicationService {
   }
 
   /**
-   * Fetch a user by id. Thin delegation so callers (e.g. middleware) need only this service.
-   *
-   * @param {string} userId - The unique identifier of the user to retrieve.
-   * @returns {Promise<User | null>} The user, or null if none matched.
-   * @throws {DomainServiceError} VALIDATION_ERROR when the id is malformed.
-   * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
-   */
-  async getUserById(userId: string): Promise<User | null> {
-    return this.loginService.getUserById(userId);
-  }
-
-  /**
    * Authenticate a user and cache the resulting login record.
    *
    * @param {string} email - The user's email address.
@@ -254,15 +242,20 @@ export class LoginApplicationService extends BaseApplicationService {
   }
 
   /**
-   * Validate an access token, using the cached login record when available.
+   * Validate an access token, using the cached login record when available, and read the user it belongs to. The user
+   * is read from the database on every call: a cached login record can outlive its account (a user deleted or
+   * suspended while a refresh re-cached a session), so only the user decides whether the session still counts.
    *
    * @param {string} token - The raw JWT access token to validate.
-   * @returns {Promise<{ id: string; status: string; groups: string }>} The identity and login record status for the validated token.
-   * @throws {DomainServiceError} AUTHENTICATION_ERROR when the token is invalid, has no matching login record, or that record is expired.
+   * @returns {Promise<{ id: string; status: string; groups: string; user: User }>} The identity, the login record
+   * status and the user of the validated token.
+   * @throws {DomainServiceError} AUTHENTICATION_ERROR when the token is invalid, has no matching login record, that
+   * record is expired, or its user no longer exists or is suspended.
+   * @throws {DomainServiceError} VALIDATION_ERROR when the token's subject is not a well-formed user id.
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails. A cache failure is logged and the
    * database is used instead.
    */
-  async validate(token: string): Promise<{ id: string; status: string; groups: string }> {
+  async validate(token: string): Promise<{ id: string; status: string; groups: string; user: User }> {
     const identity = await this.loginService.validateToken(token);
 
     const record = await this.getRecordCacheOrDb(token);
@@ -276,7 +269,9 @@ export class LoginApplicationService extends BaseApplicationService {
       throw this.authError(EXPIRED_TOKEN_MESSAGE);
     }
 
-    return { id: identity.id, status: record.status, groups: identity.groups };
+    const user = await this.loginService.getSessionUser(identity.id);
+
+    return { id: identity.id, status: record.status, groups: identity.groups, user };
   }
 
   /**

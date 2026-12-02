@@ -31,18 +31,10 @@ export const UserValidatorMiddleware =
         APIResponseUtils.createResponse(apiResponse, res);
         return;
       }
-      // Validate the token (cache-backed) and resolve the full user object
+      // Validate the token (cache-backed login record) and read its user; a deleted or suspended user is refused
       const userData = await loginApplicationService.validate(token);
 
-      const user = await loginApplicationService.getUserById(userData.id);
-
-      if (!user) {
-        const apiResponse = APIResponseUtils.invalidAuthorizationHeaderResponse();
-        APIResponseUtils.createResponse(apiResponse, res);
-        return;
-      }
-
-      req.user = user;
+      req.user = userData.user;
       next();
     } catch (error) {
       if (error instanceof DomainServiceError) {

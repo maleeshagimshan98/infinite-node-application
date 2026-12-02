@@ -9,12 +9,15 @@ import jwt from 'jsonwebtoken';
 import { LoginRecord } from '@/domain/auth/models/login-record';
 import { LoginService } from '@/domain/auth/service/login.service';
 import { UserService } from '@/domain/user/service/user.service';
+import { User } from '@/domain/user/models/user';
+import type { IUser } from '@/domain/user/models/user';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
 import type {
   IBaseRepository,
   IVersionedEntity,
 } from '@/application/interfaces/repositories/base.repository.interface';
 import type { ILoginRecordRepository } from '@/application/interfaces/repositories/auth/login-record.repository.interface';
+import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 
@@ -57,7 +60,26 @@ describe('LoginApplicationService', () => {
   let token: string;
   let cache: jest.Mocked<ICache>;
   let loginRecordRepository: jest.Mocked<ILoginRecordRepository>;
+  let userRepository: jest.Mocked<IUserRepository>;
   let service: LoginApplicationService;
+
+  /**
+   * Build the user of `token` as the database returns it.
+   *
+   * @param {Partial<IUser>} [overrides] - Fields to change from an active user.
+   * @returns {User} The user, at version 0.
+   */
+  const storedUser = (overrides: Partial<IUser> = {}): User =>
+    new User({
+      id: USER_ID,
+      version: 0,
+      email: 'jane@example.com',
+      password: 'hash',
+      status: 'active',
+      ug_id: 'group-1',
+      role_id: 'role-1',
+      ...overrides,
+    });
 
   /**
    * Build the login record of `token` as the database returns it.
@@ -128,15 +150,22 @@ describe('LoginApplicationService', () => {
       logWarn: jest.fn(),
     };
     loginRecordRepository = mockRepository();
-    const loginService = new LoginService(mockRepository(), loginRecordRepository);
+    userRepository = mockRepository();
+    userRepository.findById.mockResolvedValue(storedUser());
+    const loginService = new LoginService(userRepository, loginRecordRepository);
     const userService = new UserService(mockRepository(), mockRepository(), mockRepository());
     service = new LoginApplicationService(databaseMapper, loginService, userService, cache, logger);
   });
 
-  it('uses a cached login record that has a version, without reading the database', async () => {
+  it('uses a cached login record that has a version, without reading the database for it', async () => {
     cache.hGet.mockResolvedValue(storedRecord(HOUR_MS).toJSON());
 
-    await expect(service.validate(token)).resolves.toEqual({ id: USER_ID, status: 'active', groups: 'group-1' });
+    await expect(service.validate(token)).resolves.toEqual({
+      id: USER_ID,
+      status: 'active',
+      groups: 'group-1',
+      user: storedUser(),
+    });
     expect(loginRecordRepository.findOne).not.toHaveBeenCalled();
   });
 
@@ -146,9 +175,42 @@ describe('LoginApplicationService', () => {
     cache.hGet.mockResolvedValue(cachedBeforeRelease);
     loginRecordRepository.findOne.mockResolvedValue(storedRecord(HOUR_MS));
 
-    await expect(service.validate(token)).resolves.toEqual({ id: USER_ID, status: 'active', groups: 'group-1' });
+    await expect(service.validate(token)).resolves.toEqual({
+      id: USER_ID,
+      status: 'active',
+      groups: 'group-1',
+      user: storedUser(),
+    });
     expect(cache.hDel).toHaveBeenCalledWith(LOGIN_RECORDS_HASH, sha256(token));
     expect(loginRecordRepository.findOne).toHaveBeenCalledWith({ token: sha256(token) }, undefined, undefined);
+  });
+
+  it('reads the user of a valid session on every validate', async () => {
+    cache.hGet.mockResolvedValue(storedRecord(HOUR_MS).toJSON());
+
+    await service.validate(token);
+
+    expect(userRepository.findById).toHaveBeenCalledWith(USER_ID, undefined);
+  });
+
+  it('refuses a session whose user was deleted, even while its login record is still cached as active', async () => {
+    cache.hGet.mockResolvedValue(storedRecord(HOUR_MS).toJSON());
+    userRepository.findById.mockResolvedValue(null);
+
+    await expect(service.validate(token)).rejects.toMatchObject({
+      type: 'AUTHENTICATION_ERROR',
+      message: 'The account of this session no longer exists',
+    });
+  });
+
+  it('refuses a session whose user is suspended', async () => {
+    cache.hGet.mockResolvedValue(storedRecord(HOUR_MS).toJSON());
+    userRepository.findById.mockResolvedValue(storedUser({ status: 'suspended' }));
+
+    await expect(service.validate(token)).rejects.toMatchObject({
+      type: 'AUTHENTICATION_ERROR',
+      message: 'This account is suspended',
+    });
   });
 
   it('answers a CONFLICT while expiring a login record with an authentication error', async () => {

@@ -104,8 +104,8 @@ container inside the handler. The file exports `export { router as {Feature}Rout
 **Use cases:**
 
 - the public routes are only `/health` (`/`, `/live`, `/ready`) and, in `auth.routes.ts`, `/validate` (the Nginx
-  `auth_request` endpoint, which checks the token itself), `/login`, `/refresh`, `/forgot-password`,
-  `/reset-password`, `/register`, `/verify-email` and `/resend-verification-email`
+  `auth_request` endpoint, which checks the token, its login record and its user itself), `/login`, `/refresh`,
+  `/forgot-password`, `/reset-password`, `/register`, `/verify-email` and `/resend-verification-email`
 - a new public route → ask the user first
 
 ```typescript

@@ -53,7 +53,8 @@ export class LoginController extends BaseController {
 
   /**
    * Validate the access token. Called by Nginx auth_request.
-   * On success sets X-User-Id and X-User-Groups forwarding headers.
+   * On success sets X-User-Id and X-User-Groups forwarding headers. A token whose user was deleted or suspended is
+   * refused.
    *
    * @param {Request} req - The request.
    * @param {Response} res - The response to send.

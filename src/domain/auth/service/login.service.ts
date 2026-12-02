@@ -144,16 +144,24 @@ export class LoginService extends BaseDomainService {
   }
 
   /**
-   * Fetch a user by their ID from the repository.
+   * Read the user a session belongs to, and refuse the session when that user no longer exists or is suspended. A
+   * login record says nothing about its account, so every check of a session reads the user again.
    *
-   * @param {string} userId - The unique identifier of the user to retrieve.
-   * @returns {Promise<User | null>} The user, or null if none matched.
-   * @throws {DomainServiceError} VALIDATION_ERROR when the id is malformed.
+   * @param {string} userId - The user the session belongs to (the access token's subject).
+   * @param {TransactionOptions} [transactionOptions] - Optional database transaction session.
+   * @returns {Promise<User>} The user.
+   * @throws {DomainServiceError} AUTHENTICATION_ERROR when the user no longer exists or is suspended.
+   * @throws {DomainServiceError} VALIDATION_ERROR when the user id is malformed.
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
    */
-  async getUserById(userId: string): Promise<User | null> {
+  async getSessionUser(userId: string, transactionOptions?: TransactionOptions): Promise<User> {
     return this.wrapInfrastructureErrors(async () => {
-      return await this.userRepository.findById(userId);
+      const user = await this.userRepository.findById(userId, transactionOptions);
+      if (!user) {
+        throw new DomainServiceError('The account of this session no longer exists', 'AUTHENTICATION_ERROR');
+      }
+      this.assertCanSignIn(user);
+      return user;
     });
   }
 
@@ -354,11 +362,7 @@ export class LoginService extends BaseDomainService {
     transactionOptions?: TransactionOptions,
   ): Promise<{ accessToken: string; refreshToken: string; loginRecord: LoginRecord }> {
     return this.wrapInfrastructureErrors(async () => {
-      const user = await this.userRepository.findById(userId, transactionOptions);
-      if (!user) {
-        throw new DomainServiceError('The account of this session no longer exists', 'AUTHENTICATION_ERROR');
-      }
-      this.assertCanSignIn(user);
+      await this.getSessionUser(userId, transactionOptions);
       return await this.issueTokensAndRecord(userId, groups, transactionOptions);
     });
   }

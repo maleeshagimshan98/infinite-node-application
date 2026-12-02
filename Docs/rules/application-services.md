@@ -27,9 +27,10 @@ forgot the session. The parameter name is the DI token (§4.2).
 - the controller calls the application service for that operation and the domain service for the rest
   (`RoleController`)
 - a write that also changes the cache → change the cache only after the transaction commits:
-  `AccountRecoveryApplicationService.resetPassword()` and `UserApplicationService.update()` (a new password, or a
-  status other than `active`) revoke every session with `LoginService.revokeAllForUser()` inside the transaction, then
-  evict them with `LoginApplicationService.evictLoginRecords()`
+  `AccountRecoveryApplicationService.resetPassword()`, `UserApplicationService.update()` (a new password, or a
+  status other than `active`) and `UserApplicationService.delete()` revoke every session with
+  `LoginService.revokeAllForUser()` inside the transaction, then evict them with
+  `LoginApplicationService.evictLoginRecords()`
 
 **Reference:** `src/application/services/auth/signup.application.service.ts`; one service:
 `src/application/services/auth/role.application.service.ts`

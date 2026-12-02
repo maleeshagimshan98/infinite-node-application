@@ -57,7 +57,7 @@ function user(overrides: Partial<IUser> = {}): User {
   });
 }
 
-describe('UserApplicationService.update', () => {
+describe('UserApplicationService', () => {
   let databaseMapper: jest.Mocked<IDatabaseMapper>;
   let userService: UserService;
   let loginService: LoginService;
@@ -133,45 +133,82 @@ describe('UserApplicationService.update', () => {
     jest.restoreAllMocks();
   });
 
-  it.each<[string, Partial<INewUser>, Partial<IUser>]>([
-    ['a new password', { password: 'new-password', version: 5 }, {}],
-    ['a suspension', { status: 'suspended', version: 5 }, { status: 'suspended' }],
-    ['a status back to pending verification', { status: 'pending_verification' }, { status: 'pending_verification' }],
-  ])(
-    'revokes every session on %s in the same transaction, then evicts them after the commit',
-    async (_case, data, after) => {
-      jest.spyOn(userService, 'update').mockResolvedValue(user({ version: 6, ...after }));
+  describe('update', () => {
+    it.each<[string, Partial<INewUser>, Partial<IUser>]>([
+      ['a new password', { password: 'new-password', version: 5 }, {}],
+      ['a suspension', { status: 'suspended', version: 5 }, { status: 'suspended' }],
+      ['a status back to pending verification', { status: 'pending_verification' }, { status: 'pending_verification' }],
+    ])(
+      'revokes every session on %s in the same transaction, then evicts them after the commit',
+      async (_case, data, after) => {
+        jest.spyOn(userService, 'update').mockResolvedValue(user({ version: 6, ...after }));
 
-      const updated = await service.update(USER_ID, data);
+        const updated = await service.update(USER_ID, data);
 
-      expect(updated.version).toBe(6);
-      expect(userService.update).toHaveBeenCalledWith(USER_ID, data, { session: SESSION });
-      expect(loginService.revokeAllForUser).toHaveBeenCalledWith(USER_ID, { session: SESSION });
-      expect(loginApplicationService.evictLoginRecords).toHaveBeenCalledWith(revoked);
-      expect(order).toEqual(['commit', 'evict']);
-    },
-  );
+        expect(updated.version).toBe(6);
+        expect(userService.update).toHaveBeenCalledWith(USER_ID, data, { session: SESSION });
+        expect(loginService.revokeAllForUser).toHaveBeenCalledWith(USER_ID, { session: SESSION });
+        expect(loginApplicationService.evictLoginRecords).toHaveBeenCalledWith(revoked);
+        expect(order).toEqual(['commit', 'evict']);
+      },
+    );
 
-  it.each<[string, Partial<INewUser>]>([
-    ['an email change', { email: 'new@example.com', version: 5 }],
-    ['a status set to active', { status: 'active', version: 5 }],
-  ])('keeps the sessions on %s', async (_case, data) => {
-    jest.spyOn(userService, 'update').mockResolvedValue(user({ version: 6 }));
+    it.each<[string, Partial<INewUser>]>([
+      ['an email change', { email: 'new@example.com', version: 5 }],
+      ['a status set to active', { status: 'active', version: 5 }],
+    ])('keeps the sessions on %s', async (_case, data) => {
+      jest.spyOn(userService, 'update').mockResolvedValue(user({ version: 6 }));
 
-    await service.update(USER_ID, data);
+      await service.update(USER_ID, data);
 
-    expect(loginService.revokeAllForUser).not.toHaveBeenCalled();
-    expect(loginApplicationService.evictLoginRecords).toHaveBeenCalledWith([]);
+      expect(loginService.revokeAllForUser).not.toHaveBeenCalled();
+      expect(loginApplicationService.evictLoginRecords).toHaveBeenCalledWith([]);
+    });
+
+    it('evicts nothing when the update fails', async () => {
+      jest
+        .spyOn(userService, 'update')
+        .mockRejectedValue(new DomainServiceError('The User was changed by another request.', 'CONFLICT'));
+
+      await expect(service.update(USER_ID, { password: 'new-password', version: 4 })).rejects.toMatchObject({
+        type: 'CONFLICT',
+      });
+      expect(loginApplicationService.evictLoginRecords).not.toHaveBeenCalled();
+    });
   });
 
-  it('evicts nothing when the update fails', async () => {
-    jest
-      .spyOn(userService, 'update')
-      .mockRejectedValue(new DomainServiceError('The User was changed by another request.', 'CONFLICT'));
+  describe('delete', () => {
+    it('deletes the user, then revokes every session in the same transaction, then evicts them after the commit', async () => {
+      jest.spyOn(userService, 'delete').mockImplementation(async () => {
+        order.push('delete');
+        return user();
+      });
+      jest.spyOn(loginService, 'revokeAllForUser').mockImplementation(async () => {
+        order.push('revoke');
+        return revoked;
+      });
 
-    await expect(service.update(USER_ID, { password: 'new-password', version: 4 })).rejects.toMatchObject({
-      type: 'CONFLICT',
+      const deleted = await service.delete(USER_ID, 5);
+
+      expect(deleted.id).toBe(USER_ID);
+      expect(userService.delete).toHaveBeenCalledWith(USER_ID, 5, { session: SESSION });
+      expect(loginService.revokeAllForUser).toHaveBeenCalledWith(USER_ID, { session: SESSION });
+      expect(loginApplicationService.evictLoginRecords).toHaveBeenCalledWith(revoked);
+      expect(order).toEqual(['delete', 'revoke', 'commit', 'evict']);
     });
-    expect(loginApplicationService.evictLoginRecords).not.toHaveBeenCalled();
+
+    it.each<[string, DomainServiceError]>([
+      ['a stale version', new DomainServiceError('The User was changed by another request.', 'CONFLICT')],
+      [
+        'a missing user',
+        new DomainServiceError(`The User with the id equal to ${USER_ID} could not be found.`, 'NOT_FOUND'),
+      ],
+    ])('revokes and evicts nothing on %s', async (_case, error) => {
+      jest.spyOn(userService, 'delete').mockRejectedValue(error);
+
+      await expect(service.delete(USER_ID, 4)).rejects.toBe(error);
+      expect(loginService.revokeAllForUser).not.toHaveBeenCalled();
+      expect(loginApplicationService.evictLoginRecords).not.toHaveBeenCalled();
+    });
   });
 });

@@ -18,7 +18,7 @@ import type { Request, Response } from 'express';
 export class UserController extends BaseController {
   constructor(
     private userService: UserService,
-    private userApplicationService: UserApplicationService, // update() can end the user's sessions, in a transaction
+    private userApplicationService: UserApplicationService, // update() and delete() end sessions, in a transaction
     private userRepository: IUserRepository,
     logger: ILogger,
   ) {
@@ -151,7 +151,7 @@ export class UserController extends BaseController {
   /**
    * Delete a user by its id. The request carries the version of the user the client read, as the `ETag` in
    * `If-Match` or as `?version=`: a stale version is answered with 409 (CONFLICT), or 412 when it came in
-   * `If-Match`, and nothing is deleted.
+   * `If-Match`, and nothing is deleted. Deleting a user ends every session of the user.
    *
    * @param {Request} req - The incoming request object.
    * @param {Response} res - The response object.
@@ -162,7 +162,7 @@ export class UserController extends BaseController {
       const id = this.getStringParam(req, 'id');
       const query = matchedData<{ version?: number }>(req, { locations: ['query'] });
       const result = await this.withExpectedVersion(req, query.version, (version) =>
-        this.userService.delete(id, version),
+        this.userApplicationService.delete(id, version),
       );
 
       return ApiResponseUtils.apiOkResponse(200, false, null, 'User deleted successfully', this.toSafeUser(result));
