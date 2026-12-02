@@ -11,9 +11,9 @@ import morgan from 'morgan';
 import express from 'express';
 
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
+import { buildRateLimitStore } from '@/app/core/middleware/rate-limit/rate-limit-store.factory';
 
 import { coreMiddlewareConfig } from './middleware.config';
-import { buildRateLimitStore } from './rate-limit-store.factory';
 
 import type { RequestHandler } from 'express';
 import type { AwilixContainer } from 'awilix';

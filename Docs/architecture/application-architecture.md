@@ -83,7 +83,7 @@ src/
 │       ├── service.container.ts # The Awilix container and the auto-registration globs
 │       ├── config/              # load-env.ts, app.config.ts, server.config.ts, config.ts (app-level only)
 │       ├── telemetry/           # instrumentation.ts (OpenTelemetry NodeSDK), otel.config.ts
-│       ├── middleware/          # The core middleware chain and the rate-limit store (Redis, with memory failover)
+│       ├── middleware/          # The core middleware chain; rate-limit/ holds the rate-limit store (Redis, with memory failover)
 │       ├── shutdown/            # ShutdownManager, priorities, signal and process error handlers
 │       ├── errors/              # Errors of the app shell (InfiniteNodeError, RequestValidationError, …)
 │       └── utils/               # ApiResponseUtils, Paginator, AuthenticatedRequest, startup banner
