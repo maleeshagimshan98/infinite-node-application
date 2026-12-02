@@ -37,12 +37,7 @@ export const coreMiddleware = async (container: AwilixContainer): Promise<Record
         saveUninitialized: middlewareConfigInstance.session.saveUninitialized,
         cookie: middlewareConfigInstance.session.cookie,
       }),
-    cors: (): RequestHandler =>
-      cors({
-        origin: middlewareConfigInstance.cors.origin,
-        credentials: middlewareConfigInstance.cors.credentials,
-        exposedHeaders: middlewareConfigInstance.cors.exposedHeaders,
-      }),
+    cors: (): RequestHandler => cors(middlewareConfigInstance.cors),
     helmet: (): RequestHandler => helmet(),
     rateLimit: (): RequestHandler => {
       const logger = container.resolve<ILogger>('logger');
