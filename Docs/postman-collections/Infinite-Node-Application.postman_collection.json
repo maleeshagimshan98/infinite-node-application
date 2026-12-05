@@ -930,7 +930,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"order-manager\",\n  \"description\": \"Can manage orders\",\n  \"default\": false,\n  \"resource_permissions\": [\n    {\n      \"resource_id\": \"{{resourceId}}\",\n      \"permission\": {\n        \"read\": true,\n        \"write\": true,\n        \"update\": true,\n        \"delete\": false\n      }\n    }\n  ]\n}"
+              "raw": "{\n  \"name\": \"order-manager\",\n  \"description\": \"Can manage orders\",\n  \"default\": false,\n  \"resource_permissions\": [\n    {\n      \"resource_id\": \"{{resourceId}}\",\n      \"permission\": {\n        \"read\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"write\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"update\": [\n          { \"type\": \"OWN\" }\n        ],\n        \"delete\": []\n      }\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}{{apiPrefix}}/auth/roles",
@@ -1038,7 +1038,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"version\": {{roleVersion}},\n  \"description\": \"Can manage and review orders\",\n  \"resource_permissions\": [\n    {\n      \"resource_id\": \"{{resourceId}}\",\n      \"permission\": {\n        \"read\": true,\n        \"write\": true,\n        \"update\": true,\n        \"delete\": true\n      }\n    }\n  ]\n}"
+              "raw": "{\n  \"version\": {{roleVersion}},\n  \"description\": \"Can manage and review orders\",\n  \"resource_permissions\": [\n    {\n      \"resource_id\": \"{{resourceId}}\",\n      \"permission\": {\n        \"read\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"write\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"update\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"delete\": [\n          { \"type\": \"OWN\" }\n        ]\n      }\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}{{apiPrefix}}/auth/roles/{{roleId}}",

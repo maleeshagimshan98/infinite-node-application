@@ -1,12 +1,15 @@
 import { container } from '@/app/core/service.container';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import type { ResourceService } from '@/domain/auth/service/resource.service';
+import { RESOURCE_RESOURCE_NAME } from '@/domain/auth/models/resource';
 import type { INewResource } from '@/domain/auth/models/resource';
+import { ROLE_RESOURCE_NAME } from '@/domain/auth/models/role';
+import { USER_RESOURCE_NAME } from '@/domain/user/models/user';
 import { EMAIL_LOG_RESOURCE_NAME } from '@/domain/app/email/models/email';
 
 // No `default` flag exists on Resource to key idempotency off, so a canonical seeded resource
 // name is used as the existence check instead — mirroring user-group.seeder.ts's shape otherwise.
-const CANONICAL_SEEDED_RESOURCE_NAME = 'users';
+const CANONICAL_SEEDED_RESOURCE_NAME = USER_RESOURCE_NAME;
 
 /**
  * Seeds the database with the default resources using ResourceService.
@@ -25,9 +28,9 @@ export async function seedResources(): Promise<boolean> {
     }
 
     const resourcesToSeed: INewResource[] = [
-      { name: 'users', description: 'User accounts' },
-      { name: 'roles', description: 'RBAC roles' },
-      { name: 'resources', description: 'RBAC resources' },
+      { name: USER_RESOURCE_NAME, description: 'User accounts' },
+      { name: ROLE_RESOURCE_NAME, description: 'RBAC roles' },
+      { name: RESOURCE_RESOURCE_NAME, description: 'RBAC resources' },
       { name: 'user-groups', description: 'Customer groups' },
       { name: EMAIL_LOG_RESOURCE_NAME, description: 'Email log records' },
     ];

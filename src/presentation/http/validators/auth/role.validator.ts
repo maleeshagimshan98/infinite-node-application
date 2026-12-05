@@ -1,4 +1,41 @@
+import { PERMISSION_ACTIONS, PermissionContextType } from '@/domain/auth/models/role';
+
 import type { Schema } from 'express-validator';
+
+/**
+ * Build the rules for the contexts of each action of a `resource_permissions` entry: each action is a list of
+ * contexts, and each context has a known type and, optionally, a list of at least one non-empty record id. They
+ * apply only to the entries a request sends. The Role model checks the rules that span fields (SPECIFIC needs a
+ * value, NONE stands alone) and answers 400 through DomainEntityError.
+ *
+ * @returns {Schema} The rules, keyed by field path.
+ */
+const permissionContextRules = (): Schema => {
+  const contextTypes = Object.values(PermissionContextType);
+  const rules: Schema = {};
+  for (const action of PERMISSION_ACTIONS) {
+    const path = `resource_permissions.*.permission.${action}`;
+    rules[path] = {
+      isArray: true,
+      errorMessage: `permission.${action} must be a list of contexts`,
+    };
+    rules[`${path}.*.type`] = {
+      isIn: { options: [contextTypes] },
+      errorMessage: `A context type must be one of ${contextTypes.join(', ')}`,
+    };
+    rules[`${path}.*.value`] = {
+      optional: true,
+      isArray: { options: { min: 1 } },
+      errorMessage: 'A context value must list at least one record id',
+    };
+    rules[`${path}.*.value.*`] = {
+      isString: true,
+      notEmpty: true,
+      errorMessage: 'Each record id in a context value must be a non-empty string',
+    };
+  }
+  return rules;
+};
 
 /**
  * Validate a create-role request.
@@ -27,18 +64,7 @@ export const newRoleValidator = (): Schema => {
       isString: true,
       notEmpty: true,
     },
-    'resource_permissions.*.permission.read': {
-      isBoolean: true,
-    },
-    'resource_permissions.*.permission.write': {
-      isBoolean: true,
-    },
-    'resource_permissions.*.permission.update': {
-      isBoolean: true,
-    },
-    'resource_permissions.*.permission.delete': {
-      isBoolean: true,
-    },
+    ...permissionContextRules(),
   };
 };
 
@@ -81,22 +107,8 @@ export const updateRoleValidator = (): Schema => {
       isString: true,
       notEmpty: true,
     },
-    'resource_permissions.*.permission.read': {
-      optional: true,
-      isBoolean: true,
-    },
-    'resource_permissions.*.permission.write': {
-      optional: true,
-      isBoolean: true,
-    },
-    'resource_permissions.*.permission.update': {
-      optional: true,
-      isBoolean: true,
-    },
-    'resource_permissions.*.permission.delete': {
-      optional: true,
-      isBoolean: true,
-    },
+    // Required within each entry sent: the entries replace the role's whole list, so each one names all four actions.
+    ...permissionContextRules(),
   };
 };
 

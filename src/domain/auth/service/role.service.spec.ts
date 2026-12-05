@@ -2,7 +2,7 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { Role } from '@/domain/auth/models/role';
+import { PermissionContextType, Role } from '@/domain/auth/models/role';
 import { Resource } from '@/domain/auth/models/resource';
 import type { IRole, INewResourcePermission } from '@/domain/auth/models/role';
 import type {
@@ -135,7 +135,10 @@ describe('RoleService.update', () => {
   it('looks up each granted resource one at a time, in the caller transaction', async () => {
     const transactionOptions = { session: 'session-1' };
     const entries: INewResourcePermission[] = ['65f1a2b3c4d5e6f708192a40', '65f1a2b3c4d5e6f708192a41'].map(
-      (resource_id) => ({ resource_id, permission: { read: true, write: false, update: false, delete: false } }),
+      (resource_id) => ({
+        resource_id,
+        permission: { read: [{ type: PermissionContextType.ALL }], write: [], update: [], delete: [] },
+      }),
     );
     let inFlight = 0;
     let maxInFlight = 0;

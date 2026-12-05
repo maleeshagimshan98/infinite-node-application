@@ -4,19 +4,47 @@
 
 import { Types } from 'mongoose';
 
-import type { NewRole } from '@/domain/auth/models/role';
+import type { IPermission, IPermissionContext, NewRole } from '@/domain/auth/models/role';
 import { Role } from '@/domain/auth/models/role';
 
 import { BaseMapper } from '../base/base.mapper';
 import { ResourceMapper } from '../resources/resource.mapper';
 
-import type { INewRoleSchema, IPermissionSchema } from './role.model';
+import type { INewRoleSchema, IPermissionContextSchema, IPermissionSchema } from './role.model';
 import type { INewResourceSchema } from '../resources/resource.model';
 
 type PopulatedResourceRef = INewResourceSchema & { _id: Types.ObjectId };
 
 export class RoleMapper extends BaseMapper<INewRoleSchema, Role, NewRole> {
   private readonly resourceMapper = new ResourceMapper();
+
+  /**
+   * Copy one action's contexts into plain objects, so neither side keeps a Mongoose array or sub-object of the other.
+   *
+   * @param {IPermissionContext[] | IPermissionContextSchema[]} contexts - The contexts of one action.
+   * @returns {IPermissionContext[]} The copied contexts; `value` only where it is set.
+   */
+  private copyContexts(contexts: IPermissionContext[] | IPermissionContextSchema[]): IPermissionContext[] {
+    return contexts.map((context) => ({
+      type: context.type,
+      ...(context.value !== undefined && { value: [...context.value] }),
+    }));
+  }
+
+  /**
+   * Copy the contexts of all four actions. Every action is always written, also when its list is empty.
+   *
+   * @param {IPermission | IPermissionSchema} permission - The permission to copy.
+   * @returns {IPermission} The copied permission; the schema shape is the same.
+   */
+  private copyPermission(permission: IPermission | IPermissionSchema): IPermission {
+    return {
+      read: this.copyContexts(permission.read),
+      write: this.copyContexts(permission.write),
+      update: this.copyContexts(permission.update),
+      delete: this.copyContexts(permission.delete),
+    };
+  }
 
   /**
    * Determine whether a resource_permissions entry's resource_id ref has been populated by
@@ -59,12 +87,12 @@ export class RoleMapper extends BaseMapper<INewRoleSchema, Role, NewRole> {
         resource_id: populated
           ? (rp.resource_id as PopulatedResourceRef)._id.toString()
           : (rp.resource_id as Types.ObjectId).toString(),
-        permission: rp.permission,
+        permission: this.copyPermission(rp.permission),
       })),
       resources: populated
         ? entries.map((rp) => ({
             resource: this.resourceMapper.toDomain(rp.resource_id as PopulatedResourceRef),
-            permission: rp.permission,
+            permission: this.copyPermission(rp.permission),
           }))
         : [],
     });
@@ -90,7 +118,7 @@ export class RoleMapper extends BaseMapper<INewRoleSchema, Role, NewRole> {
       ...(data.resource_permissions !== undefined && {
         resource_permissions: data.resource_permissions.map((rp) => ({
           resource_id: new Types.ObjectId(rp.resource_id),
-          permission: rp.permission,
+          permission: this.copyPermission(rp.permission),
         })),
       }),
     };

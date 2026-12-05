@@ -3,21 +3,29 @@
  */
 
 import { DomainEntityError } from '@/domain/base/DomainEntityError';
-import { User } from '@/domain/user/models/user';
 
 import { Resource } from './resource';
-import { NewRole, Role } from './role';
+import { NewRole, PermissionContextType, Role } from './role';
 
-import type { IPermission } from './role';
+import type { INewRole, IPermission, IPermissionContext } from './role';
 
-const READ_ONLY: IPermission = { read: true, write: false, update: false, delete: false };
-const NONE: IPermission = { read: false, write: false, update: false, delete: false };
+const { OWN, ALL, SPECIFIC, NONE } = PermissionContextType;
+
+/**
+ * Build a permission that grants `read` through the given contexts, and nothing else.
+ *
+ * @param {IPermissionContext[]} read - The contexts granted for `read`.
+ * @returns {IPermission} The permission.
+ */
+function readThrough(read: IPermissionContext[]): IPermission {
+  return { read, write: [], update: [], delete: [] };
+}
 
 /**
  * Build a role granting `permission` on one resource named `resourceName`.
  *
  * @param {string} resourceName - The granted resource's name.
- * @param {IPermission} permission - The flags granted on it.
+ * @param {IPermission} permission - The contexts granted on it.
  * @param {boolean} [populated=true] - Whether the role carries the populated resources.
  * @returns {Role} The role.
  */
@@ -35,51 +43,124 @@ function roleWith(resourceName: string, permission: IPermission, populated: bool
 }
 
 /**
- * Build a user with the given role.
+ * Build role data whose one resource permission is `permission`, for the invariant checks.
  *
- * @param {Role} [role] - The user's populated role; omitted for a user whose role was not loaded.
- * @returns {User} The user.
+ * @param {unknown} permission - The permission to check, typed loosely so a test can send a type the enum lacks.
+ * @returns {INewRole} The role data.
  */
-function userWith(role?: Role): User {
-  return new User({
-    id: 'user-1',
-    version: 0,
-    email: 'admin@example.com',
-    password: 'hash',
-    status: 'active',
-    ug_id: 'group-1',
-    role_id: 'role-1',
-    ...(role && { role }),
-  });
+function roleData(permission: unknown): INewRole {
+  const data: INewRole = { name: 'Editor', default: false, resource_permissions: [] };
+  Reflect.set(data, 'resource_permissions', [{ resource_id: 'resource-1', permission }]);
+  return data;
 }
 
 describe('Role.hasPermission', () => {
-  it('grants an action whose flag is set on the named resource', () => {
-    expect(roleWith('email-logs', READ_ONLY).hasPermission('email-logs', 'read')).toBe(true);
+  // Each granted context, checked against each requested context. SPECIFIC asks about ids a and b.
+  it.each([
+    ['ALL', [{ type: ALL }], { all: true, own: true, specific: true }],
+    ['OWN', [{ type: OWN }], { all: false, own: true, specific: false }],
+    ['SPECIFIC [a, b, c]', [{ type: SPECIFIC, value: ['a', 'b', 'c'] }], { all: false, own: false, specific: true }],
+    ['SPECIFIC [a]', [{ type: SPECIFIC, value: ['a'] }], { all: false, own: false, specific: false }],
+    [
+      'OWN and SPECIFIC [a, b]',
+      [{ type: OWN }, { type: SPECIFIC, value: ['a', 'b'] }],
+      { all: false, own: true, specific: true },
+    ],
+    ['NONE', [{ type: NONE }], { all: false, own: false, specific: false }],
+    ['an empty list', [], { all: false, own: false, specific: false }],
+  ])('with %s granted: answers %p', (_granted, read: IPermissionContext[], expected) => {
+    const role = roleWith('email-logs', readThrough(read));
+
+    expect(role.hasPermission('email-logs', 'read', ALL)).toBe(expected.all);
+    expect(role.hasPermission('email-logs', 'read', OWN)).toBe(expected.own);
+    expect(role.hasPermission('email-logs', 'read', SPECIFIC, ['a', 'b'])).toBe(expected.specific);
   });
 
-  it('denies an action whose flag is not set', () => {
-    expect(roleWith('email-logs', READ_ONLY).hasPermission('email-logs', 'delete')).toBe(false);
-    expect(roleWith('email-logs', NONE).hasPermission('email-logs', 'read')).toBe(false);
+  it('never grants SPECIFIC with an empty list of ids, except through ALL', () => {
+    expect(
+      roleWith('email-logs', readThrough([{ type: SPECIFIC, value: ['a'] }])).hasPermission(
+        'email-logs',
+        'read',
+        SPECIFIC,
+        [],
+      ),
+    ).toBe(false);
+    expect(roleWith('email-logs', readThrough([{ type: ALL }])).hasPermission('email-logs', 'read', SPECIFIC, [])).toBe(
+      true,
+    );
+  });
+
+  it('denies an action the role lists no context for', () => {
+    expect(roleWith('email-logs', readThrough([{ type: ALL }])).hasPermission('email-logs', 'delete', ALL)).toBe(false);
   });
 
   it('denies a resource the role has no entry for', () => {
-    expect(roleWith('users', READ_ONLY).hasPermission('email-logs', 'read')).toBe(false);
+    expect(roleWith('users', readThrough([{ type: ALL }])).hasPermission('email-logs', 'read', ALL)).toBe(false);
   });
 
   it('denies everything when the role was loaded without its resources', () => {
-    expect(roleWith('email-logs', READ_ONLY, false).hasPermission('email-logs', 'read')).toBe(false);
+    const role = roleWith('email-logs', readThrough([{ type: ALL }]), false);
+
+    expect(role.hasPermission('email-logs', 'read', ALL)).toBe(false);
+    expect(role.hasPermission('email-logs', 'read', OWN)).toBe(false);
+    expect(role.hasPermission('email-logs', 'read', SPECIFIC, ['a'])).toBe(false);
   });
 });
 
-describe('User.hasPermission', () => {
-  it("delegates to the user's role", () => {
-    expect(userWith(roleWith('email-logs', READ_ONLY)).hasPermission('email-logs', 'read')).toBe(true);
-    expect(userWith(roleWith('email-logs', NONE)).hasPermission('email-logs', 'read')).toBe(false);
+describe('Role.getPermissionScope', () => {
+  it('collects what every context grants', () => {
+    const role = roleWith('tenants', readThrough([{ type: OWN }, { type: SPECIFIC, value: ['a', 'b'] }]));
+
+    expect(role.getPermissionScope('tenants', 'read')).toEqual({ all: false, own: true, ids: ['a', 'b'] });
   });
 
-  it('denies everything for a user without a loaded role', () => {
-    expect(userWith().hasPermission('email-logs', 'read')).toBe(false);
+  it('grants nothing for NONE, an empty list, another resource, or a role loaded without its resources', () => {
+    const nothing = { all: false, own: false, ids: [] };
+
+    expect(roleWith('tenants', readThrough([{ type: NONE }])).getPermissionScope('tenants', 'read')).toEqual(nothing);
+    expect(roleWith('tenants', readThrough([])).getPermissionScope('tenants', 'read')).toEqual(nothing);
+    expect(roleWith('users', readThrough([{ type: ALL }])).getPermissionScope('tenants', 'read')).toEqual(nothing);
+    expect(roleWith('tenants', readThrough([{ type: ALL }]), false).getPermissionScope('tenants', 'read')).toEqual(
+      nothing,
+    );
+  });
+});
+
+describe('Role permission invariants', () => {
+  it.each([
+    ['a context has an unknown type', { read: [{ type: 'MINE' }], write: [], update: [], delete: [] }],
+    ['SPECIFIC has no value', readThrough([{ type: SPECIFIC }])],
+    ['SPECIFIC has an empty value', readThrough([{ type: SPECIFIC, value: [] }])],
+    ['SPECIFIC has an empty id', readThrough([{ type: SPECIFIC, value: ['a', ''] }])],
+    ['OWN has a value', readThrough([{ type: OWN, value: ['a'] }])],
+    ['ALL has a value', readThrough([{ type: ALL, value: ['a'] }])],
+    ['NONE is combined with another context', readThrough([{ type: NONE }, { type: ALL }])],
+    [
+      'one action lists the same type twice',
+      readThrough([
+        { type: SPECIFIC, value: ['a'] },
+        { type: SPECIFIC, value: ['b'] },
+      ]),
+    ],
+  ])('rejects a role when %s', (_case, permission) => {
+    expect(() => new NewRole(roleData(permission))).toThrow(DomainEntityError);
+  });
+
+  it.each([
+    ['NONE alone', readThrough([{ type: NONE }])],
+    ['an empty list', readThrough([])],
+    ['ALL, OWN and SPECIFIC together', readThrough([{ type: ALL }, { type: OWN }, { type: SPECIFIC, value: ['a'] }])],
+  ])('accepts %s', (_case, permission) => {
+    expect(() => new NewRole(roleData(permission))).not.toThrow();
+  });
+
+  it('checks new resource permissions set on an existing role', () => {
+    const role = roleWith('users', readThrough([{ type: ALL }]));
+
+    expect(() => {
+      role.resource_permissions = [{ resource_id: 'resource-2', permission: readThrough([{ type: SPECIFIC }]) }];
+    }).toThrow(DomainEntityError);
+    expect(role.resource_permissions[0]?.resource_id).toBe('resource-1');
   });
 });
 

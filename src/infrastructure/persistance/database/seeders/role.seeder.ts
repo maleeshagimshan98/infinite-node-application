@@ -2,6 +2,7 @@ import { container } from '@/app/core/service.container';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import type { RoleService } from '@/domain/auth/service/role.service';
 import type { ResourceService } from '@/domain/auth/service/resource.service';
+import { PermissionContextType } from '@/domain/auth/models/role';
 import type { INewRole } from '@/domain/auth/models/role';
 
 /**
@@ -34,7 +35,12 @@ export async function seedRoles(): Promise<boolean> {
         default: false,
         resource_permissions: resources.map((resource) => ({
           resource_id: resource.id,
-          permission: { read: true, write: true, update: true, delete: true },
+          permission: {
+            read: [{ type: PermissionContextType.ALL }],
+            write: [{ type: PermissionContextType.ALL }],
+            update: [{ type: PermissionContextType.ALL }],
+            delete: [{ type: PermissionContextType.ALL }],
+          },
         })),
       },
       {

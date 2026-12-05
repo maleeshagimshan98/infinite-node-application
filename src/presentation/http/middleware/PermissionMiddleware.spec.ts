@@ -8,8 +8,8 @@ import express from 'express';
 
 import type { AuthenticatedRequest } from '@/app/core/utils/request/authenticated-request';
 import { Resource } from '@/domain/auth/models/resource';
-import { Role } from '@/domain/auth/models/role';
-import type { IPermission } from '@/domain/auth/models/role';
+import { PermissionContextType, Role } from '@/domain/auth/models/role';
+import type { IPermissionContext } from '@/domain/auth/models/role';
 import { User } from '@/domain/user/models/user';
 
 import { PermissionMiddleware } from './PermissionMiddleware';
@@ -17,15 +17,17 @@ import { PermissionMiddleware } from './PermissionMiddleware';
 import type { Server } from 'http';
 import type { NextFunction, Response } from 'express';
 
-const READ_ONLY: IPermission = { read: true, write: false, update: false, delete: false };
+const { OWN, ALL, SPECIFIC, NONE } = PermissionContextType;
 
 /**
- * Build a user whose role grants `permission` on the `email-logs` resource, or a user without a loaded role.
+ * Build a user whose role grants `read` on the `email-logs` resource through the given contexts, or a user without a
+ * loaded role.
  *
- * @param {IPermission} [permission] - The flags granted on `email-logs`; omitted for a user without a role.
+ * @param {IPermissionContext[]} [read] - The contexts granted for `read`; omitted for a user without a role.
  * @returns {User} The user.
  */
-function userWith(permission?: IPermission): User {
+function userWith(read?: IPermissionContext[]): User {
+  const permission = read && { read, write: [], update: [], delete: [] };
   const role =
     permission &&
     new Role({
@@ -65,7 +67,9 @@ describe('PermissionMiddleware', () => {
       }
       next();
     });
-    app.get('/emails', PermissionMiddleware('email-logs', 'read'), handler);
+    app.get('/all-only', PermissionMiddleware('email-logs', 'read'), handler);
+    app.get('/all-or-own', PermissionMiddleware('email-logs', 'read', [ALL, OWN]), handler);
+    app.get('/any', PermissionMiddleware('email-logs', 'read', [ALL, OWN, SPECIFIC]), handler);
 
     server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -86,23 +90,35 @@ describe('PermissionMiddleware', () => {
     currentUser = undefined;
   });
 
-  it('passes the request on when the role grants the action', async () => {
-    currentUser = userWith(READ_ONLY);
+  // The route each request goes to, and whether the role's grant lets it through.
+  it.each([
+    ['ALL', [{ type: ALL }], { '/all-only': 200, '/all-or-own': 200, '/any': 200 }],
+    ['OWN', [{ type: OWN }], { '/all-only': 403, '/all-or-own': 200, '/any': 200 }],
+    ['SPECIFIC', [{ type: SPECIFIC, value: ['a'] }], { '/all-only': 403, '/all-or-own': 403, '/any': 200 }],
+    ['NONE', [{ type: NONE }], { '/all-only': 403, '/all-or-own': 403, '/any': 403 }],
+    ['an empty list', [], { '/all-only': 403, '/all-or-own': 403, '/any': 403 }],
+  ])('with %s granted: answers %p', async (_granted, read: IPermissionContext[], expected) => {
+    currentUser = userWith(read);
 
-    const response = await fetch(`${baseUrl}/emails`);
+    for (const [route, status] of Object.entries(expected)) {
+      const response = await fetch(`${baseUrl}${route}`);
+      expect({ route, status: response.status }).toEqual({ route, status });
+    }
+  });
 
-    expect(response.status).toBe(200);
+  it('passes the request on to the handler when the role grants an accepted context', async () => {
+    currentUser = userWith([{ type: ALL }]);
+
+    const response = await fetch(`${baseUrl}/all-only`);
+
     expect(await response.text()).toBe('handled');
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ['the role lacks the flag', (): User => userWith({ ...READ_ONLY, read: false })],
-    ['the user has no role', (): User => userWith()],
-  ])('answers 403 when %s', async (_case, buildUser) => {
-    currentUser = buildUser();
+  it('answers 403 without calling the handler when the user has no role', async () => {
+    currentUser = userWith();
 
-    const response = await fetch(`${baseUrl}/emails`);
+    const response = await fetch(`${baseUrl}/any`);
 
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ status: 'error', code: 403 });
@@ -110,7 +126,7 @@ describe('PermissionMiddleware', () => {
   });
 
   it('answers 403 when the request has no authenticated user', async () => {
-    const response = await fetch(`${baseUrl}/emails`);
+    const response = await fetch(`${baseUrl}/any`);
 
     expect(response.status).toBe(403);
     expect(handler).not.toHaveBeenCalled();

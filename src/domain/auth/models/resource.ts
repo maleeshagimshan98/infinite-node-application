@@ -4,6 +4,9 @@
 
 import { DomainEntity } from '../../base/DomainEntity';
 
+/** The RBAC resource a role needs a permission on to manage resources through the API. */
+export const RESOURCE_RESOURCE_NAME = 'resources';
+
 export interface INewResource {
   id?: string;
   /** Set on a resource read from the database; in an update payload, the version the caller read. */

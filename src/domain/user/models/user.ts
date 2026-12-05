@@ -2,11 +2,15 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import type { PermissionAction, Role } from '@/domain/auth/models/role';
+import { PermissionContextType } from '@/domain/auth/models/role';
+import type { GrantContextType, IPermissionScope, PermissionAction, Role } from '@/domain/auth/models/role';
 
 import { DomainEntity } from '../../base/DomainEntity';
 import { DomainEntityError } from '../../base/DomainEntityError';
 import { normalizeEmail } from '../../base/normalize-email';
+
+/** The RBAC resource a role needs a permission on to manage users through the API. */
+export const USER_RESOURCE_NAME = 'users';
 
 type UserStatus = 'pending_verification' | 'active' | 'suspended';
 
@@ -117,14 +121,80 @@ export class NewUser extends DomainEntity {
   }
 
   /**
-   * Check whether the user's role grants an action on a resource.
+   * Check whether the user's role has the given name. Fails closed: a user loaded without its role has no role.
+   *
+   * @param {string} roleName - The role's name, e.g. `Administrator`.
+   * @returns {boolean} True when the user's loaded role has that name.
+   */
+  hasRole(roleName: string): boolean {
+    return this._role?.name === roleName;
+  }
+
+  /**
+   * Work out what the user's role grants for an action on a resource.
+   *
+   * @param {string} resourceName - The resource's name, e.g. `users`.
+   * @param {PermissionAction} action - The action to check.
+   * @returns {IPermissionScope} What the role grants; a scope that grants nothing when no role is loaded.
+   */
+  getPermissionScope(resourceName: string, action: PermissionAction): IPermissionScope {
+    return this._role?.getPermissionScope(resourceName, action) ?? { all: false, own: false, ids: [] };
+  }
+
+  /**
+   * Check whether the user's role grants an action on a resource for every record (`ALL`), or for the records the
+   * user owns (`OWN`, which `ALL` covers).
    *
    * @param {string} resourceName - The resource's name, e.g. `email-logs`.
    * @param {PermissionAction} action - The action to check.
+   * @param {PermissionContextType.OWN | PermissionContextType.ALL} context - The context to check.
    * @returns {boolean} True when the user has a populated role that grants the action; false without a role.
    */
-  hasPermission(resourceName: string, action: PermissionAction): boolean {
-    return this._role?.hasPermission(resourceName, action) ?? false;
+  hasPermission(
+    resourceName: string,
+    action: PermissionAction,
+    context: PermissionContextType.OWN | PermissionContextType.ALL,
+  ): boolean;
+
+  /**
+   * Check whether the user's role grants an action on a resource for every one of the given record ids (`SPECIFIC`,
+   * which `ALL` covers).
+   *
+   * @param {string} resourceName - The resource's name, e.g. `email-logs`.
+   * @param {PermissionAction} action - The action to check.
+   * @param {PermissionContextType.SPECIFIC} context - The context to check.
+   * @param {string[]} contextValue - The record ids; an empty list is never granted.
+   * @returns {boolean} True when the user has a populated role that grants the action on every listed id.
+   */
+  hasPermission(
+    resourceName: string,
+    action: PermissionAction,
+    context: PermissionContextType.SPECIFIC,
+    contextValue: string[],
+  ): boolean;
+
+  /**
+   * Check whether the user's role grants an action on a resource in a context. Fails closed without a role.
+   *
+   * @param {string} resourceName - The resource's name, e.g. `email-logs`.
+   * @param {PermissionAction} action - The action to check.
+   * @param {GrantContextType} context - The context to check.
+   * @param {string[]} [contextValue=[]] - The record ids, for `SPECIFIC` only.
+   * @returns {boolean} True when the user has a populated role that grants the action; false without a role.
+   */
+  hasPermission(
+    resourceName: string,
+    action: PermissionAction,
+    context: GrantContextType,
+    contextValue: string[] = [],
+  ): boolean {
+    if (!this._role) {
+      return false;
+    }
+    if (context === PermissionContextType.SPECIFIC) {
+      return this._role.hasPermission(resourceName, action, context, contextValue);
+    }
+    return this._role.hasPermission(resourceName, action, context);
   }
 }
 

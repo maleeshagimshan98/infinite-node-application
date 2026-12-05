@@ -10,7 +10,7 @@
 import { Types } from 'mongoose';
 
 import { NewResource, Resource } from '@/domain/auth/models/resource';
-import { NewRole, Role } from '@/domain/auth/models/role';
+import { NewRole, PermissionContextType, Role } from '@/domain/auth/models/role';
 import { NewUser, User } from '@/domain/user/models/user';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
 
@@ -43,7 +43,10 @@ describe('BaseRepository', () => {
         name: 'member',
         default: true,
         resource_permissions: [
-          { resource_id: resource.id, permission: { read: true, write: false, update: false, delete: false } },
+          {
+            resource_id: resource.id,
+            permission: { read: [{ type: PermissionContextType.ALL }], write: [], update: [], delete: [] },
+          },
         ],
       }),
     );
