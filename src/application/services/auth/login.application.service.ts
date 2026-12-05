@@ -209,7 +209,9 @@ export class LoginApplicationService extends BaseApplicationService {
   }
 
   /**
-   * Authenticate a user and cache the resulting login record.
+   * Authenticate a user and cache the resulting login record. The user is read and the login record created in one
+   * transaction, so the session is issued for the user as it was when its password was checked. The record is cached
+   * only after the commit.
    *
    * @param {string} email - The user's email address.
    * @param {string} password - The plain-text password to verify.
@@ -218,6 +220,10 @@ export class LoginApplicationService extends BaseApplicationService {
    * @throws {DomainServiceError} ALREADY_EXISTS when the user already has a session with the same access token (two
    * logins with the same claims in the same second).
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
+   * @throws {InfrastructureError} CONNECTION_ERROR when the database cannot be reached while running or committing
+   * the transaction.
+   * @throws {PersistanceError} when the database otherwise fails while running, committing or aborting the
+   * transaction.
    * @throws {Error} when the stored password hash cannot be verified, or the access token cannot be signed
    * (`JWT_PRIVATE_KEY` missing or invalid).
    */
@@ -225,12 +231,15 @@ export class LoginApplicationService extends BaseApplicationService {
     email: string,
     password: string,
   ): Promise<{ id: string; status: string; accessToken: string; refreshToken: string }> {
-    const user = await this.userService.getByEmail(email);
-    if (!user) {
-      throw this.authError('Invalid credentials');
-    }
+    const result = await this.dbTransaction(async ({ session }) => {
+      const user = await this.userService.getByEmail(email, { session });
+      if (!user) {
+        throw this.authError('Invalid credentials');
+      }
+      return await this.loginService.login(user, password, { session });
+    });
 
-    const result = await this.loginService.login(user, password);
+    // After the commit: a cached record whose transaction then aborted would validate a session that doesn't exist.
     await this.cacheLoginRecord(result.loginRecord);
 
     return {

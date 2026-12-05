@@ -27,6 +27,7 @@ const USER_ID = '65f1a2b3c4d5e6f708192a3b';
 const RECORD_ID = '65f1a2b3c4d5e6f708192a3c';
 const LOGIN_RECORDS_HASH = 'infinite_node_application:login_records';
 const HOUR_MS = 60 * 60 * 1000;
+const SESSION = 'session-1';
 
 /**
  * Build a mocked repository with every base method stubbed.
@@ -59,8 +60,11 @@ function sha256(token: string): string {
 describe('LoginApplicationService', () => {
   let token: string;
   let cache: jest.Mocked<ICache>;
+  let databaseMapper: jest.Mocked<IDatabaseMapper>;
   let loginRecordRepository: jest.Mocked<ILoginRecordRepository>;
   let userRepository: jest.Mocked<IUserRepository>;
+  let loginService: LoginService;
+  let userService: UserService;
   let service: LoginApplicationService;
 
   /**
@@ -131,7 +135,7 @@ describe('LoginApplicationService', () => {
       hDel: jest.fn(),
       hExists: jest.fn(),
     };
-    const databaseMapper: jest.Mocked<IDatabaseMapper> = {
+    databaseMapper = {
       serviceName: jest.fn(() => 'database_mapper' as const),
       singleton: jest.fn(() => true as const),
       deferred: jest.fn(() => false as const),
@@ -139,6 +143,7 @@ describe('LoginApplicationService', () => {
       mapper: jest.fn(),
       transaction: jest.fn(),
     };
+    databaseMapper.transaction.mockImplementation((callback) => callback({ session: SESSION }));
     const logger: jest.Mocked<ILogger> = {
       serviceName: jest.fn(() => 'logger' as const),
       singleton: jest.fn(() => true as const),
@@ -152,9 +157,75 @@ describe('LoginApplicationService', () => {
     loginRecordRepository = mockRepository();
     userRepository = mockRepository();
     userRepository.findById.mockResolvedValue(storedUser());
-    const loginService = new LoginService(userRepository, loginRecordRepository);
-    const userService = new UserService(mockRepository(), mockRepository(), mockRepository());
+    loginService = new LoginService(userRepository, loginRecordRepository);
+    userService = new UserService(mockRepository(), mockRepository(), mockRepository());
     service = new LoginApplicationService(databaseMapper, loginService, userService, cache, logger);
+  });
+
+  describe('login', () => {
+    it('reads the user and creates the login record in one transaction, then caches the record', async () => {
+      const user = storedUser();
+      const loginRecord = storedRecord(HOUR_MS);
+      const order: string[] = [];
+      databaseMapper.transaction.mockImplementation(async (callback) => {
+        const result = await callback({ session: SESSION });
+        order.push('commit');
+        return result;
+      });
+      const getByEmail = jest.spyOn(userService, 'getByEmail').mockResolvedValue(user);
+      const login = jest.spyOn(loginService, 'login').mockResolvedValue({
+        id: USER_ID,
+        status: 'active',
+        accessToken: token,
+        refreshToken: 'refresh-token',
+        loginRecord,
+      });
+      cache.hSet.mockImplementation(async () => {
+        order.push('cache');
+      });
+
+      await expect(service.login('jane@example.com', 'secret')).resolves.toEqual({
+        id: USER_ID,
+        status: 'active',
+        accessToken: token,
+        refreshToken: 'refresh-token',
+      });
+      expect(getByEmail).toHaveBeenCalledWith('jane@example.com', { session: SESSION });
+      expect(login).toHaveBeenCalledWith(user, 'secret', { session: SESSION });
+      expect(cache.hSet).toHaveBeenCalledWith(LOGIN_RECORDS_HASH, loginRecord.token, loginRecord);
+      expect(order).toEqual(['commit', 'cache']);
+    });
+
+    it('refuses an unknown email inside the transaction, and caches nothing', async () => {
+      jest.spyOn(userService, 'getByEmail').mockResolvedValue(null);
+      const login = jest.spyOn(loginService, 'login');
+
+      await expect(service.login('nobody@example.com', 'secret')).rejects.toMatchObject({
+        type: 'AUTHENTICATION_ERROR',
+        message: 'Invalid credentials',
+      });
+      expect(login).not.toHaveBeenCalled();
+      expect(cache.hSet).not.toHaveBeenCalled();
+    });
+
+    it('caches nothing when the transaction fails', async () => {
+      jest.spyOn(userService, 'getByEmail').mockResolvedValue(storedUser());
+      jest.spyOn(loginService, 'login').mockResolvedValue({
+        id: USER_ID,
+        status: 'active',
+        accessToken: token,
+        refreshToken: 'refresh-token',
+        loginRecord: storedRecord(HOUR_MS),
+      });
+      const failure = new InfrastructureError('The database cannot be reached', 'CONNECTION_ERROR');
+      databaseMapper.transaction.mockImplementation(async (callback) => {
+        await callback({ session: SESSION });
+        throw failure;
+      });
+
+      await expect(service.login('jane@example.com', 'secret')).rejects.toBe(failure);
+      expect(cache.hSet).not.toHaveBeenCalled();
+    });
   });
 
   it('uses a cached login record that has a version, without reading the database for it', async () => {
