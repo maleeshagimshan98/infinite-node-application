@@ -376,16 +376,38 @@ paths are `CLAUDE.md` §15.1.
 
 **Docker Compose** (`docker-compose.yml`):
 
-| Service        | Does                                                                              |
-| -------------- | --------------------------------------------------------------------------------- |
-| `mongodb`      | MongoDB 7 as the single-node replica set `rs0`                                    |
-| `mongodb-init` | One-off: initiates the replica set                                                |
-| `db-indexes`   | One-off: `npm run db:indexes:prod`, before the app starts (§6.7)                  |
-| `seed`         | One-off: `npm run seed:prod` (resources, roles, user groups, users)               |
-| `redis`        | Redis 7                                                                           |
-| `app`          | The API (production image target) on port 3000; starts after the one-off services |
-| `worker`       | The worker process from the same image                                            |
-| `mailhog`      | Only with `--profile dev`: catches SMTP mail (SMTP 1025, UI 8025)                 |
+| Service        | Does                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `mongodb`      | MongoDB 7 as the single-node replica set `rs0`, with authentication on (below); port `127.0.0.1:27017`       |
+| `mongodb-init` | One-off, as the admin user: initiates the replica set and creates or updates the app's user (below)          |
+| `db-indexes`   | One-off: `npm run db:indexes:prod`, before the app starts (§6.7)                                             |
+| `seed`         | One-off: `npm run seed:prod` (resources, roles, user groups, users)                                          |
+| `redis`        | Redis 7 with the ACL users in `secrets/redis/users.acl` (below); port `127.0.0.1:6379`                       |
+| `app`          | The API (production image target) on port 3000; starts after the one-off services                            |
+| `worker`       | The worker process from the same image                                                                       |
+| `mailhog`      | Only with `--profile dev`: catches SMTP mail (SMTP 1025, UI 8025)                                            |
+
+**Database authentication.** The app logs in to MongoDB and Redis as least-privilege users, with the credentials in
+`.env.production`; the databases' loopback ports are for tools on the host only.
+
+- **MongoDB.** On its first start with an empty volume, the image creates the admin user from
+  `secrets/mongodb/root-username` and `root-password`; the replica set members authenticate to each other with
+  `secrets/mongodb/keyfile`. `mongodb-init` (`mongodb/mongodb-init.js`) creates the app's user
+  (`MONGODB_USERNAME`) in the app's database (`MONGODB_NAME`) with `readWrite` and `dbAdmin` on that database only,
+  or updates its password and roles when it exists. `mongooseConfig()` logs in with `MONGODB_NAME` as the
+  `authSource`.
+- **Redis.** `users.acl` holds `default`, the admin (its plain-text password in `secrets/redis/default.password`, for
+  the healthcheck), and the app's user, limited to the keys under `infinite_node_application:` (cache), `rl:` (rate
+  limiter) and `bull:` (BullMQ), with no channels and no admin or dangerous commands except `INFO`, which BullMQ
+  needs. Passwords are stored as SHA-256 hashes.
+- **Secrets.** `./secrets` is gitignored, with `*.example` templates committed. Only `mongodb`, `mongodb-init` and
+  `redis` mount it, read-only; `.dockerignore` keeps it, `mongodb/` and `nginx/` out of the image.
+
+**Standalone stack.** `docker-compose.standalone.yml` is the overlay for a single production host
+(`npm run docker:deploy:standalone`). It adds nginx (`nginx/nginx.conf`) on ports 80 and 443: it terminates TLS with
+the certificate in `nginx/certs/`, redirects HTTP to HTTPS, passes WebSocket upgrades on `/socket.io/`, sends HSTS and
+accepts bodies up to 10 MB. The app's port is no longer published, and `TRUST_PROXY=1` makes Express take the
+client's IP, protocol and host from nginx's `X-Forwarded-*` headers (`server.config.ts`).
 
 `docker-compose.observability.yml` turns telemetry on for `app` and `worker` and adds Grafana's `otel-lgtm` (UI 3300,
 OTLP 4318).
@@ -407,7 +429,7 @@ Behaviour that differs from what you might expect. Planned work: `CLAUDE.md` §1
 
 - `scopePerRequest()` is mounted, but routes resolve controllers from the root container, so no request scope is used.
 - `server.config.ts` reads `SSL_ENABLED`, `SSL_KEY_PATH` and `SSL_CERT_PATH`, but nothing uses them: the server is
-  plain HTTP, and TLS ends at the proxy.
+  plain HTTP, and TLS ends at the proxy (nginx in the standalone stack, section 13).
 - A failure during boot exits with code 1 without running the shutdown hooks.
 - `base.application.service.ts` matches the auto-registration glob and has a default export, so
   `baseApplicationService` is registered with a constructor parameter (`databaseMapperService`) that no token matches.
@@ -426,4 +448,4 @@ Behaviour that differs from what you might expect. Planned work: `CLAUDE.md` §1
 | `Docs/prompts/Domain_Model_Repository_Mapper_Guide.md`    | Domain models, schemas, mappers, sub-documents                  |
 | `Docs/prompts/Database_Seeding_Guide.md`                  | Seeders                                                         |
 | `Docs/features/email.md`, `Docs/features/notification.md` | Email and push notification specifics                           |
-| `Docs/Getting_Started.md`                                 | Local setup, environment, JWT keys                              |
+| `Docs/Getting_Started.md`                                 | Local setup, environment, secrets, the standalone stack         |

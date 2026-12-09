@@ -130,7 +130,7 @@ WINSTON_LOG_LEVEL=info
 
 The app expects some default data to exist before it's usable — default RBAC resources/roles and
 the default user group new signups are assigned to. See
-[`Docs/Getting_Started.md`](Docs/Getting_Started.md#5-what-gets-seeded-and-why-the-order-matters)
+[`Docs/Getting_Started.md`](Docs/Getting_Started.md#7-what-gets-seeded-and-why-the-order-matters)
 for exactly what gets created and why the order matters.
 
 ```powershell
@@ -183,6 +183,8 @@ npm start
 - seed / seed:clear: Run the TypeScript DB seeder directly (`tsx`) — seed or clear default data
 - seed:prod / seed:prod:clear: Same, against the compiled `dist/` output (requires `npm run build`
   first, unless using the Docker image's build stage)
+- docker:deploy / docker:deploy:standalone: Build and start the Docker Compose stack, or the standalone stack with nginx
+  and TLS in front of the app (`docker-compose.standalone.yml` added on top)
 
 ## How it works
 
@@ -261,18 +263,38 @@ Located in src/app/core/config:
 
 The Dockerfile is multi-stage (development, build, production) and uses dumb-init.
 `docker-compose.yml` at the repo root runs the full local stack — app, a separate BullMQ **worker**
-container, MongoDB (with a one-shot job that initializes its `rs0` replica set), Redis, and a
-one-shot seed job that runs before the app/worker containers start. The `app` and `worker`
-containers are built from the exact same image (only `app` declares a `build:` section; `worker`
-and `seed` just reference the resulting tag) and differ only in their `command` — `worker` has no
-HTTP server, so it has no port mapping and its healthcheck is disabled. Container names and the
-shared image tag are derived from the `APP_NAME` variable in `.env` (copied from `.env.example`).
-See [`Docs/Getting_Started.md`](Docs/Getting_Started.md#2-option-a--full-stack-via-docker-compose-fastest-path)
-for the step-by-step (env file to copy, secrets to fill in, how to confirm seeding succeeded).
+container, MongoDB (with a one-shot job that initiates its `rs0` replica set and creates the app's
+database user), Redis, and one-shot jobs that build the indexes and seed the database before the
+app/worker containers start. The `app` and `worker` containers are built from the exact same image
+(only `app` declares a `build:` section; `worker`, `db-indexes` and `seed` just reference the
+resulting tag) and differ only in their `command` — `worker` has no HTTP server, so it has no port
+mapping and its healthcheck is disabled. Container names and the shared image tag are derived from
+the `APP_NAME` variable in `.env` (copied from `.env.example`).
+
+MongoDB and Redis run with authentication on: the app logs in to each as a least-privilege user
+(`MONGODB_USERNAME` and `REDIS_SERVER_USERNAME` in `.env.production`). The admin credentials, the
+MongoDB keyfile and the Redis users are files in `./secrets`, created from the committed
+`*.example` templates; only the database containers mount them, read-only, and they never enter
+the image. Both databases are published on `127.0.0.1` only (27017 and 6379), for database tools
+on the host. See
+[`Docs/Getting_Started.md`](Docs/Getting_Started.md#2-option-a--full-stack-via-docker-compose-fastest-path)
+for the step-by-step (env files to copy, secrets to create, how to confirm seeding succeeded).
 
 ```powershell
-cp .env.example .env.production   # then fill in COOKIE_SECRET, SESSION_SECRET, JWT_PRIVATE_KEY, JWT_PUBLIC_KEY
-docker compose up -d --build
+cp .env.example .env
+cp .env.example .env.production   # then fill in the secrets and the app's database users
+# create ./secrets from its *.example templates, and the MongoDB keyfile (see Docs/Getting_Started.md)
+npm run docker:deploy              # docker compose up -d --build
+```
+
+For a production host, `docker-compose.standalone.yml` puts nginx in front of the app: HTTPS on
+port 443 with the certificate in `nginx/certs/`, HTTP redirected to it, and WebSocket upgrades for
+Socket.IO. The app's port 3000 is no longer published, and the app trusts that one proxy hop
+(`TRUST_PROXY=1`). See
+[`Docs/Getting_Started.md`](Docs/Getting_Started.md#6-standalone-production-stack-nginx-and-tls).
+
+```powershell
+npm run docker:deploy:standalone   # docker compose -f docker-compose.yml -f docker-compose.standalone.yml up -d --build
 ```
 
 Important notes
@@ -288,7 +310,7 @@ Important notes
   local-vs-production breakdown (key generation, storing in a secret manager, and injecting into
   the container)
 
-Standalone image build/run (bring your own MongoDB/Redis):
+The image alone (bring your own MongoDB/Redis):
 
 ```powershell
 docker build -t infinite-node-app .
@@ -331,7 +353,7 @@ without external services, except `base-repository.spec.ts`, which needs a real 
 - A generic 500/503 from any endpoint: infrastructure error details are never returned to the client — check the server log for the full error
 - Health check failing in Docker: the image's healthcheck calls `/api/v1/health/live` on `NODE_PORT` (default 3000); check that `API_URL_PREFIX` is still `/api/v1/`
 - Logs not created: Confirm write permissions to ./logs in container/host
-- More seeding-specific issues: see [`Docs/Getting_Started.md`](Docs/Getting_Started.md#7-troubleshooting)
+- More seeding-specific issues: see [`Docs/Getting_Started.md`](Docs/Getting_Started.md#9-troubleshooting)
 
 ## Extending
 

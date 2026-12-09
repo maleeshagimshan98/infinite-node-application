@@ -75,9 +75,13 @@ export interface IRedisConfig extends IDriverConfig {
 /**
  * Build the Redis driver configuration from the environment (`REDIS_*`), with local defaults.
  *
+ * `REDIS_SERVER_USERNAME`, when set, logs in as that ACL user with `REDIS_SERVER_PASSWORD`; an empty username
+ * connects without credentials. Keep credentials out of `REDIS_SERVER_URL`: the client lets the URL's win.
+ *
  * @returns {IRedisConfig} The Redis driver configuration.
  */
 export const redisConfig = (): IRedisConfig => {
+  const username = process.env.REDIS_SERVER_USERNAME;
   const config: IRedisConfig = {
     driverName: 'redis',
     singleton: true,
@@ -107,6 +111,7 @@ export const redisConfig = (): IRedisConfig => {
       // Reject commands while disconnected instead of holding them until Redis comes back, so a cache outage
       // fails fast with CACHE_ERROR rather than stalling every request that touches the cache.
       disableOfflineQueue: true,
+      ...(username ? { username, password: process.env.REDIS_SERVER_PASSWORD ?? '' } : {}),
     },
   };
   return config;

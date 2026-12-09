@@ -1,0 +1,30 @@
+# Standalone production stack: an overlay on docker-compose.yml that puts nginx (TLS) in front of the API and stops
+# publishing the app's own port.
+#
+#   npm run docker:deploy:standalone
+#   (docker compose -f docker-compose.yml -f docker-compose.standalone.yml up -d --build)
+#
+# Put the certificate chain and key in ./nginx/certs (fullchain.pem, privkey.pem) first: Docs/Getting_Started.md
+# shows how to make a self-signed pair. MongoDB and Redis keep their loopback-only ports from docker-compose.yml.
+
+services:
+  app:
+    # Only nginx reaches the API, over the Compose network
+    ports: !reset []
+    environment:
+      # One proxy hop (nginx): Express reads the client's IP, protocol and host from nginx's X-Forwarded-* headers
+      TRUST_PROXY: '1'
+
+  nginx:
+    image: nginx:1.30-alpine
+    container_name: ${APP_NAME}-nginx
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped

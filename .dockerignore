@@ -34,6 +34,12 @@ logs
 # Local file storage root (only the top-level folder; src/infrastructure/storage is kept)
 /storage
 
+# Database secrets, the MongoDB init script and the nginx config / certs: mounted into the mongodb / redis / nginx
+# containers, never into the app image
+/secrets
+/mongodb
+/nginx
+
 # Docker
 Dockerfile*
 .dockerignore

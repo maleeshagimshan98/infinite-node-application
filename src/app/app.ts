@@ -175,14 +175,17 @@ class InfiniteNodeApplication {
   }
 
   /**
-   * Initialize the express server
+   * Initialize the express server: its port, and the reverse proxies it trusts (`TRUST_PROXY`), so that behind a
+   * proxy `req.ip`, `req.protocol` and `req.hostname` come from the `X-Forwarded-*` headers.
    *
    * @param {object} config - The configuration object
    * @returns {Application} - The initialized express application
+   * @throws {TypeError} when `TRUST_PROXY` names an invalid IP address or subnet.
    */
   private initExpressServer(config: INodeApplicationConfig): Application {
     const express_server = express();
     express_server.set('port', config.app.port);
+    express_server.set('trust proxy', config.server.trustProxy);
     return express_server;
   }
 

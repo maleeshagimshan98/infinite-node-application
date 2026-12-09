@@ -23,6 +23,8 @@
     "db:indexes": "tsx src/infrastructure/persistance/database/indexes/db-indexes.ts",
     "db:indexes:check": "tsx src/infrastructure/persistance/database/indexes/db-indexes.ts --check",
     "db:indexes:prod": "node dist/infrastructure/persistance/database/indexes/db-indexes.js",
+    "docker:deploy": "docker compose up -d --build",
+    "docker:deploy:standalone": "docker compose -f docker-compose.yml -f docker-compose.standalone.yml up -d --build",
     "prepare": "husky install"
   },
   "lint-staged": {

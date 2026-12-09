@@ -51,26 +51,35 @@ process for queued jobs. Owner: Maleesha Gimshan ([@maleeshagimshan98](https://g
 | Build / run        | `tsc` + `tsc-alias`; `tsx watch` in dev; pm2 for both processes                                |
 | Tests / tooling    | Jest, ESLint, Prettier, Husky + lint-staged                                                    |
 
-Deployment: Docker Compose locally. GitHub Actions builds the image and pushes it to Amazon ECR
-(`.github/workflows/docker-ecr.yml`); the ECS services and their infrastructure code live outside this repository.
+Deployment: Docker Compose locally, or on a single host with `docker-compose.standalone.yml` (nginx with TLS in front
+of the app). GitHub Actions builds the image and pushes it to Amazon ECR (`.github/workflows/docker-ecr.yml`); the ECS
+services and their infrastructure code live outside this repository.
 
-| Command                                   | What it does                                                                                  |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `npm run dev` / `npm run worker:dev`      | Type-check, then run the API (`src/index.ts`) / the worker (`src/worker.ts`) with `tsx watch` |
-| `npm run dev:all`                         | Both processes under pm2                                                                      |
-| `npm run build`                           | `prettier --write .`, then `tsc` + `tsc-alias` into `dist/`                                   |
-| `npm test`                                | Jest                                                                                          |
-| `npm run lint` / `npm run lint:fix`       | ESLint (with Prettier) on `src/`                                                              |
-| `npm run seed` / `npm run seed:clear`     | Seed (or clear) resources, roles, user groups and users                                       |
-| `npm run db:indexes` / `db:indexes:check` | Apply / check the MongoDB indexes                                                             |
+| Command                                              | What it does                                                                                  |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run dev` / `npm run worker:dev`                 | Type-check, then run the API (`src/index.ts`) / the worker (`src/worker.ts`) with `tsx watch` |
+| `npm run dev:all`                                    | Both processes under pm2                                                                      |
+| `npm run build`                                      | `prettier --write .`, then `tsc` + `tsc-alias` into `dist/`                                   |
+| `npm test`                                           | Jest                                                                                          |
+| `npm run lint` / `npm run lint:fix`                  | ESLint (with Prettier) on `src/`                                                              |
+| `npm run seed` / `npm run seed:clear`                | Seed (or clear) resources, roles, user groups and users                                       |
+| `npm run db:indexes` / `db:indexes:check`            | Apply / check the MongoDB indexes                                                             |
+| `npm run docker:deploy` / `docker:deploy:standalone` | Build and start the Compose stack / the standalone stack (nginx with TLS in front of the app) |
 
-Local services (`docker-compose.yml`): the app on port 3000, MongoDB (replica set `rs0`, 27017) and Redis (6379)
-inside the compose network, MailHog with `--profile dev` (SMTP 1025, UI 8025). `docker-compose.observability.yml` adds
-Grafana's otel-lgtm stack (UI 3300, OTLP 4318).
+Local services (`docker-compose.yml`):
+
+- the app on port 3000;
+- MongoDB (replica set `rs0`) and Redis, with authentication on and published on `127.0.0.1` only (27017, 6379). The
+  app logs in to each as a least-privilege user with the credentials in `.env.production`; the admin credentials, the
+  MongoDB keyfile and the Redis users are files in `./secrets` (gitignored, `*.example` templates committed);
+- MailHog with `--profile dev` (SMTP 1025, UI 8025).
+
+`docker-compose.standalone.yml` adds nginx (HTTPS on 443, HTTP on 80 redirected to it) and stops publishing port 3000.
+`docker-compose.observability.yml` adds Grafana's otel-lgtm stack (UI 3300, OTLP 4318).
 
 | Guide                                                     | Read it for                                                          |
 | --------------------------------------------------------- | -------------------------------------------------------------------- |
-| `Docs/Getting_Started.md`                                 | Local setup, env, JWT keys                                           |
+| `Docs/Getting_Started.md`                                 | Local setup, env, secrets, the standalone stack (nginx and TLS)      |
 | `Docs/prompts/API_Resource_Guide.md`                      | Building a full resource, layer by layer                             |
 | `Docs/prompts/Domain_Model_Repository_Mapper_Guide.md`    | Domain models, schemas, mappers, sub-documents                       |
 | `Docs/prompts/Database_Seeding_Guide.md`                  | Seeders                                                              |

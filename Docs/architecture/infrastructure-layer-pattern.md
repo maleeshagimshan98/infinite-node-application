@@ -141,18 +141,25 @@ export interface IMongooseConfig extends IDriverConfig {
   options?: mongoose.ConnectOptions;
 }
 
-export const mongooseConfig = (): IMongooseConfig => ({
-  driverName: 'mongoose',
-  singleton: true,
-  deferred: true,
-  uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/infinite-node-application',
-  options: {
-    serverSelectionTimeoutMS: Number(process.env.MONGODB_SERVER_SELECTION_TIMEOUT_MS) || 15000,
-    connectTimeoutMS: Number(process.env.MONGODB_CONNECT_TIMEOUT_MS) || 10000,
-    socketTimeoutMS: Number(process.env.MONGODB_SOCKET_TIMEOUT_MS) || 45000,
-    autoIndex: process.env.MONGODB_AUTO_INDEX !== 'false',
-  },
-});
+export const mongooseConfig = (): IMongooseConfig => {
+  const dbName = process.env.MONGODB_NAME;
+  const username = process.env.MONGODB_USERNAME;
+
+  return {
+    driverName: 'mongoose',
+    singleton: true,
+    deferred: true,
+    uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/infinite-node-application',
+    options: {
+      serverSelectionTimeoutMS: Number(process.env.MONGODB_SERVER_SELECTION_TIMEOUT_MS) || 15000,
+      connectTimeoutMS: Number(process.env.MONGODB_CONNECT_TIMEOUT_MS) || 10000,
+      socketTimeoutMS: Number(process.env.MONGODB_SOCKET_TIMEOUT_MS) || 45000,
+      autoIndex: process.env.MONGODB_AUTO_INDEX !== 'false',
+      ...(dbName ? { dbName, authSource: dbName } : {}),
+      ...(username ? { user: username, pass: process.env.MONGODB_PASSWORD ?? '' } : {}),
+    },
+  };
+};
 ```
 
 **Use cases:**
@@ -165,6 +172,10 @@ export const mongooseConfig = (): IMongooseConfig => ({
   `CircuitBreaker` by the factory (card 10)
 - credentials for AWS → never in env config; the SDK's default provider chain supplies them
   (`Docs/features/email.md` card 9)
+- credentials for a database or a cache → `{NAME}_USERNAME` / `{NAME}_PASSWORD`, added only when the username is set
+  (an empty username connects without credentials), through a conditional spread `...(username ? { … } : {})`:
+  `exactOptionalPropertyTypes` rejects a property set to `undefined` (`mongoose.config.ts`, `redis.config.ts`). Keep
+  them out of the connection URL: node-redis lets the URL's credentials win over `username` / `password`
 - every new variable → documented in `.env.example`, in the service's section
 - the one service without a driver (the HTTP client) → reads its three settings in its factory
 
