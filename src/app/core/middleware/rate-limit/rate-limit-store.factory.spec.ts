@@ -12,49 +12,71 @@ jest.mock('rate-limit-redis', () => ({
   default: jest.fn().mockImplementation((options: unknown) => ({ __brand: 'RedisStore', options })),
 }));
 
+import { asFunction, asValue, createContainer } from 'awilix';
 import { MemoryStore } from 'express-rate-limit';
 import RedisStore from 'rate-limit-redis';
+import { createClient } from 'redis';
 
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
-import type { RedisCacheService } from '@/infrastructure/cache/redis/redis-cache.service';
+import { redisConfig } from '@/infrastructure/cache/redis/driver/redis.config';
+import { RedisDriver } from '@/infrastructure/cache/redis/driver/redis.driver';
+import { RedisCacheService } from '@/infrastructure/cache/redis/redis-cache.service';
 
 import { RateLimitFailoverStore } from './rate-limit-failover.store';
 import { buildRateLimitStore } from './rate-limit-store.factory';
 
 import type { AwilixContainer } from 'awilix';
+import type { RedisClientType } from 'redis';
 
-type FakeRedisClient = { sendCommand: jest.Mock };
+// The tests never connect the client: they stub every command they use.
+class StubRedisDriver extends RedisDriver {
+  constructor(private readonly stubClient: RedisClientType) {
+    super(redisConfig());
+  }
+
+  /**
+   * Return the client the stub was built with.
+   *
+   * @returns {RedisClientType | undefined} The never-connected client.
+   */
+  override client(): RedisClientType | undefined {
+    return this.stubClient;
+  }
+}
+
+/**
+ * Build a DI container that resolves `cache` to the given cache service.
+ *
+ * @param {RedisCacheService} cacheService - The service to register as `cache`.
+ * @returns {AwilixContainer} The container.
+ */
+const makeContainer = (cacheService: RedisCacheService): AwilixContainer =>
+  createContainer().register({ cache: asValue(cacheService) });
 
 describe('buildRateLimitStore', () => {
   let logger: jest.Mocked<ILogger>;
-  const MockedMemoryStore = MemoryStore as unknown as jest.Mock;
-  const MockedRedisStore = RedisStore as unknown as jest.Mock;
-
-  const makeContainer = (resolveImpl: (token: string) => unknown): AwilixContainer =>
-    ({ resolve: jest.fn(resolveImpl) }) as unknown as AwilixContainer;
-
-  const makeCacheService = (client: FakeRedisClient | undefined): RedisCacheService =>
-    ({
-      getDriver: (): { client: () => FakeRedisClient | undefined } => ({
-        client: (): FakeRedisClient | undefined => client,
-      }),
-    }) as unknown as RedisCacheService;
+  const MockedMemoryStore = jest.mocked(MemoryStore);
+  const MockedRedisStore = jest.mocked(RedisStore);
 
   beforeEach(() => {
     jest.clearAllMocks();
     logger = {
+      serviceName: jest.fn(() => 'logger' as const),
+      singleton: jest.fn(() => true as const),
+      deferred: jest.fn(() => false as const),
+      getDriver: jest.fn(),
       logInfo: jest.fn(),
       logError: jest.fn(),
       logDebug: jest.fn(),
       logWarn: jest.fn(),
-    } as unknown as jest.Mocked<ILogger>;
+    };
   });
 
   describe('Redis up', () => {
     it('resolves the client via DI and uses it as the store', () => {
-      const sendCommand = jest.fn().mockResolvedValue('OK');
-      const cacheService = makeCacheService({ sendCommand });
-      const container = makeContainer(() => cacheService);
+      const client: RedisClientType = createClient();
+      const sendCommand = jest.spyOn(client, 'sendCommand').mockResolvedValue('OK');
+      const container = makeContainer(new RedisCacheService(new StubRedisDriver(client)));
 
       const store = buildRateLimitStore(container, logger);
 
@@ -63,18 +85,22 @@ describe('buildRateLimitStore', () => {
       expect(logger.logWarn).not.toHaveBeenCalled();
 
       // The sendCommand option passed to RedisStore must delegate to the resolved Redis client.
-      const { sendCommand: passedSendCommand } = MockedRedisStore.mock.calls[0][0] as {
-        sendCommand: (...args: string[]) => Promise<unknown>;
-      };
-      passedSendCommand('PING');
+      const redisStoreOptions = MockedRedisStore.mock.calls[0]?.[0];
+      if (!redisStoreOptions || !('sendCommand' in redisStoreOptions)) {
+        throw new Error('RedisStore was not built with a sendCommand option');
+      }
+      redisStoreOptions.sendCommand('PING');
       expect(sendCommand).toHaveBeenCalledWith(['PING']);
     });
   });
 
   describe('Redis down', () => {
     it('falls back to an in-memory store and warns when the driver has no connected client', () => {
-      const cacheService = makeCacheService(undefined);
-      const container = makeContainer(() => cacheService);
+      const driver = new StubRedisDriver(createClient());
+      const cacheService = new RedisCacheService(driver);
+      // RedisCacheService's constructor rejects a driver without a client, so the client goes missing afterwards.
+      jest.spyOn(driver, 'client').mockReturnValue(undefined);
+      const container = makeContainer(cacheService);
 
       const store = buildRateLimitStore(container, logger);
 
@@ -84,8 +110,10 @@ describe('buildRateLimitStore', () => {
     });
 
     it('falls back to an in-memory store and warns, without throwing, when the cache service cannot be resolved', () => {
-      const container = makeContainer(() => {
-        throw new Error('cache is not registered');
+      const container = createContainer().register({
+        cache: asFunction((): never => {
+          throw new Error('cache is not registered');
+        }),
       });
 
       expect(() => buildRateLimitStore(container, logger)).not.toThrow();

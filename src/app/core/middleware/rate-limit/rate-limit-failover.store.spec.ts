@@ -8,6 +8,36 @@ import { RateLimitFailoverStore } from './rate-limit-failover.store';
 
 import type { IncrementResponse, Options, Store } from 'express-rate-limit';
 
+/**
+ * Build a complete express-rate-limit `Options` object: the library's documented defaults, with the given fields
+ * replaced.
+ *
+ * @param {Partial<Options>} overrides - The fields the test sets.
+ * @returns {Options} The options to pass to `init()`.
+ */
+function rateLimitOptions(overrides: Partial<Options>): Options {
+  return {
+    windowMs: 60_000,
+    limit: 5,
+    message: 'Too many requests, please try again later.',
+    statusCode: 429,
+    legacyHeaders: true,
+    standardHeaders: false,
+    identifier: '5-in-1min',
+    requestPropertyName: 'rateLimit',
+    skipFailedRequests: false,
+    skipSuccessfulRequests: false,
+    keyGenerator: (): string => 'client-1',
+    handler: (): void => undefined,
+    skip: (): boolean => false,
+    requestWasSuccessful: (): boolean => true,
+    store: { increment: jest.fn(), decrement: jest.fn(), resetKey: jest.fn() },
+    validate: true,
+    passOnStoreError: false,
+    ...overrides,
+  };
+}
+
 describe('RateLimitFailoverStore', () => {
   let primaryStore: jest.Mocked<Store>;
   let fallbackStore: jest.Mocked<Store>;
@@ -23,21 +53,25 @@ describe('RateLimitFailoverStore', () => {
       increment: jest.fn().mockResolvedValue(primaryResult),
       decrement: jest.fn().mockResolvedValue(undefined),
       resetKey: jest.fn().mockResolvedValue(undefined),
-    } as unknown as jest.Mocked<Store>;
+    };
 
     fallbackStore = {
       init: jest.fn(),
       increment: jest.fn().mockResolvedValue(fallbackResult),
       decrement: jest.fn().mockResolvedValue(undefined),
       resetKey: jest.fn().mockResolvedValue(undefined),
-    } as unknown as jest.Mocked<Store>;
+    };
 
     logger = {
+      serviceName: jest.fn(() => 'logger' as const),
+      singleton: jest.fn(() => true as const),
+      deferred: jest.fn(() => false as const),
+      getDriver: jest.fn(),
       logInfo: jest.fn(),
       logError: jest.fn(),
       logDebug: jest.fn(),
       logWarn: jest.fn(),
-    } as unknown as jest.Mocked<ILogger>;
+    };
 
     store = new RateLimitFailoverStore(primaryStore, fallbackStore, logger);
   });
@@ -125,7 +159,7 @@ describe('RateLimitFailoverStore', () => {
 
   describe('init', () => {
     it('propagates options to both the primary and fallback stores', () => {
-      const options = { windowMs: 1000 } as Options;
+      const options = rateLimitOptions({ windowMs: 1000 });
 
       store.init(options);
 
@@ -134,10 +168,14 @@ describe('RateLimitFailoverStore', () => {
     });
 
     it('does not throw when a store omits init entirely', () => {
-      const primaryWithoutInit = { ...primaryStore, init: undefined } as unknown as Store;
+      const primaryWithoutInit: Store = {
+        increment: primaryStore.increment,
+        decrement: primaryStore.decrement,
+        resetKey: primaryStore.resetKey,
+      };
       const storeWithoutInit = new RateLimitFailoverStore(primaryWithoutInit, fallbackStore, logger);
 
-      expect(() => storeWithoutInit.init({ windowMs: 1000 } as Options)).not.toThrow();
+      expect(() => storeWithoutInit.init(rateLimitOptions({ windowMs: 1000 }))).not.toThrow();
     });
   });
 });

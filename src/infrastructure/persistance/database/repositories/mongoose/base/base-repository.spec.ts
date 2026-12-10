@@ -269,7 +269,7 @@ describe('BaseRepository', () => {
       // Assert - Verify each result is a domain model, not a Mongoose document
       for (const user of createdUsers) {
         expect(user).toBeInstanceOf(User);
-        expect((user as unknown as Record<string, unknown>)?.$__).toBeUndefined();
+        expect(user).not.toHaveProperty('$__');
       }
     });
 
@@ -413,7 +413,7 @@ describe('BaseRepository', () => {
       expect(foundUser).toBeDefined();
       expect(foundUser).toBeInstanceOf(User);
       // Verify it's a domain model, not a Mongoose document
-      expect((foundUser as unknown as Record<string, unknown>)?.$__).toBeUndefined();
+      expect(foundUser).not.toHaveProperty('$__');
     });
 
     it("should populate the user's role and the role's granted resources", async () => {
@@ -594,7 +594,7 @@ describe('BaseRepository', () => {
 
       // Assert
       expect(updatedUser).toBeInstanceOf(User);
-      expect((updatedUser as unknown as Record<string, unknown>)?.$__).toBeUndefined();
+      expect(updatedUser).not.toHaveProperty('$__');
     });
 
     it('should create documents at version 0', async () => {

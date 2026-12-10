@@ -3,17 +3,11 @@
  */
 
 // Mock dependencies at top level
-jest.mock('redis', () => ({
-  createClient: jest.fn(),
-}));
-
 jest.mock('./redis.config', () => ({
   redisConfig: jest.fn(),
 }));
 
 jest.mock('./redis.driver');
-
-import { createClient } from 'redis';
 
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 
@@ -21,56 +15,43 @@ import { redisConfig } from './redis.config';
 import { RedisDriver } from './redis.driver';
 import { redisDriverLoader } from './redis.driver.loader';
 
-import type { RedisClientType } from 'redis';
+import type { IRedisConfig } from './redis.config';
+
+const config: IRedisConfig = {
+  driverName: 'redis',
+  singleton: true,
+  deferred: false,
+  params: {
+    url: 'redis://localhost:6379',
+    ttl: '3600',
+    socket: { connectTimeout: 5000 },
+    disableOfflineQueue: true,
+  },
+};
 
 describe('redisDriverLoader', () => {
-  let mockClient: Partial<RedisClientType>;
   let mockDriver: jest.Mocked<RedisDriver>;
-  const mockCreateClient = createClient as jest.MockedFunction<typeof createClient>;
-  const mockRedisConfig = redisConfig as jest.MockedFunction<typeof redisConfig>;
-  const MockedRedisDriver = RedisDriver as jest.MockedClass<typeof RedisDriver>;
+  const mockRedisConfig = jest.mocked(redisConfig);
+  const MockedRedisDriver = jest.mocked(RedisDriver);
 
   beforeEach(() => {
     // Reset all mocks
     jest.clearAllMocks();
 
-    // Setup mock Redis client
-    mockClient = {
-      on: jest.fn(),
-      connect: jest.fn().mockResolvedValue(undefined),
-      ping: jest.fn().mockResolvedValue('PONG'),
-      quit: jest.fn().mockResolvedValue(undefined),
-      isOpen: true,
-    };
-
-    // Setup mock Driver
-    mockDriver = {
-      init: jest.fn().mockResolvedValue(undefined),
-      client: jest.fn().mockReturnValue(mockClient as RedisClientType),
-      config: jest.fn(),
-      shutdown: jest.fn().mockResolvedValue(undefined),
-      health: jest.fn().mockResolvedValue({ connected: true, latency: 5 }),
-    } as unknown as jest.Mocked<RedisDriver>;
-
-    // Mock createClient to return mock client
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mockCreateClient.mockReturnValue(mockClient as any);
+    // Setup mock Driver: an instance of the automocked RedisDriver. mockReset() drops the previous test's constructor
+    // implementation, and mockClear() forgets this construction, so the assertions see only the loader's own call.
+    MockedRedisDriver.mockReset();
+    mockDriver = jest.mocked(new RedisDriver(config));
+    MockedRedisDriver.mockClear();
+    mockDriver.init.mockResolvedValue(undefined);
+    mockDriver.shutdown.mockResolvedValue(undefined);
+    mockDriver.health.mockResolvedValue({ connected: true, latency: 5 });
 
     // Mock RedisDriver constructor
     MockedRedisDriver.mockImplementation(() => mockDriver);
 
     // Mock redisConfig
-    mockRedisConfig.mockReturnValue({
-      driverName: 'redis',
-      singleton: true,
-      deferred: false,
-      params: {
-        url: 'redis://localhost:6379',
-        ttl: '3600',
-        socket: { connectTimeout: 5000 },
-        disableOfflineQueue: true,
-      },
-    });
+    mockRedisConfig.mockReturnValue(config);
   });
 
   it('should create and initialize a RedisDriver instance', async () => {
