@@ -11,7 +11,7 @@ from.
 
 ## Rule files
 
-Sections §5–§11, §13.3 and §14–§16 live in their own files. Their numbers are unchanged, so a `§` reference anywhere in
+Sections §5–§11, §13.3 and §14–§17 live in their own files. Their numbers are unchanged, so a `§` reference anywhere in
 the repository (`CLAUDE.md` §6.7, say) still names the same rule, and this table says where it is. The rules in these
 files are as binding as the ones here.
 
@@ -29,6 +29,7 @@ files are as binding as the ones here.
 | §14      | `Docs/rules/work-in-progress.md`     | Permissions, email, push notifications, the notification log or OpenTelemetry      |
 | §15      | `Docs/rules/api-resource.md`         | A resource's file set, a change to a domain model, or a middleware                 |
 | §16      | `Docs/rules/seeding.md`              | A seeder                                                                            |
+| §17      | `Docs/rules/testing.md`              | A spec, or the tests for a feature or a bug fix                                     |
 
 ---
 
@@ -87,6 +88,20 @@ Local services (`docker-compose.yml`):
 | `Docs/architecture/infrastructure-layer-pattern.md`       | Infrastructure services in depth: contracts, lifecycle, failures     |
 | `Docs/features/email.md`, `Docs/features/notification.md` | Email drivers and email log; push notifications and notification log |
 | `Docs/TODO.yml`                                           | Planned work                                                         |
+
+| Skill or subagent (Claude Code, in `.claude/`) | Use it for                                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `api-resource` skill                           | A full resource, following §13.1; it uses the four layer skills below                |
+| `domain-modelling` skill                       | A domain model or type guard (§5)                                                    |
+| `persistence-modelling` skill                  | A schema, mapper, repository, custom query or unique index (§6)                      |
+| `domain-service` skill                         | A domain service (§7)                                                                |
+| `application-service` skill                    | An operation that needs a database transaction (§8)                                  |
+| `infrastructure-service` skill                 | An infrastructure service, or a new driver for one (§11)                             |
+| `code-reviewer` subagent                       | A review of a change against these rules, lint, formatting and types; it never edits |
+| `code-tester` subagent                         | Specs for a feature or a bug fix, written and run (§17)                              |
+
+Each skill cites the rules and holds a procedure: design, stop for approval, write, verify. Another agent can follow
+a skill by reading `.claude/skills/{name}/SKILL.md`.
 
 ---
 
@@ -357,7 +372,8 @@ throw new InfrastructureError(`Failed: ${error instanceof Error ? error.message 
 
 ### 13.1 New API resource
 
-The file paths are §15.1; a later change to the domain model follows §15.2.
+The file paths are §15.1; a later change to the domain model follows §15.2. In Claude Code, the `api-resource` skill
+walks through this checklist.
 
 ```
 ☐ 1  Domain model (§5) whose version property is read-only: a getter, no setter (§5.4) —
@@ -387,7 +403,10 @@ A change is done only when all four hold:
 3. **No lint errors:** `npm run lint` is clean (`npm run lint:fix` / `npm run format` fix most).
 4. **No type errors:** `npx tsc --noEmit` passes and `npm run build` succeeds.
 
-Run `npm test` too; a pull request records all of these.
+Run `npm test` too; a pull request records all of these. In Claude Code:
+
+- the `code-reviewer` subagent checks 1–4, except `npm run build`, which rewrites files;
+- the `code-tester` subagent writes and runs the specs (§17).
 
 ### 13.4 New infrastructure service
 
@@ -410,3 +429,24 @@ utils). Before you change them, read these sections of `Docs/architecture/applic
 | `core/config/`, `core/telemetry/`, logging or health              | 11. Cross-cutting concerns                      |
 
 Both entry points keep `load-env` and `telemetry/instrumentation` as their first two imports (§2).
+
+### 13.6 Write a skill or subagent in the house style
+
+**Rule:** A skill (`.claude/skills/{name}/SKILL.md`) or a subagent (`.claude/agents/{name}.md`) is markdown with
+headings and short bullets. It holds:
+
+- phases, with a hard stop after the design: show it and wait for the user's approval;
+- a MUST / NEVER list of one-liners, each with a short reason and its §;
+- one small BAD / GOOD example;
+- fixed output templates (tables) for the design and the report.
+
+It cites rules by §, and never copies a rule card: each MUST / NEVER line names the rule in a few words. When you
+change a rule, search `.claude/` for its § and update every skill and subagent that cites it.
+**Why:** The rules stay in one place. The templates make the agent show its reasoning before it writes code, and give
+the reviewer something concrete to check.
+**Use cases:**
+
+- a vague item ("write clean code") → drop it, or name the rule it means
+- a subagent can't ask the user → its hard stop returns the plan, and the main conversation invokes it again with the
+  approved plan (`code-tester`)
+- a new skill → also add it to the §1 table, to `AGENTS.md` and to `README.md`

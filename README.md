@@ -343,8 +343,10 @@ npm test
 
 Jest matches tests under `src/**/*.spec.(ts|js)`, next to the code they cover (e.g. the
 infrastructure services' error handling, `BaseController` error responses, pagination). They run
-without external services, except `base-repository.spec.ts`, which needs a real MongoDB at
-`MONGODB_TEST_URI` (default `mongodb://localhost:27017/infinite-node-application-test`).
+without external services, except the specs that call `connectToTestDB()` (the repository, index
+and transaction specs), which need a real MongoDB at `MONGODB_TEST_URI` (default
+`mongodb://localhost:27017/infinite-node-application-test`). How to write a spec:
+[`Docs/rules/testing.md`](Docs/rules/testing.md).
 
 ## Troubleshooting
 
@@ -363,6 +365,19 @@ without external services, except `base-repository.spec.ts`, which needs a real 
 - Add feature routes under src/presentation/http/routes and controllers under
   src/presentation/http/controllers; mount new routes in
   src/presentation/http/routes/index.ts
+
+## AI agents
+
+- [`CLAUDE.md`](CLAUDE.md) and [`Docs/rules/`](Docs/rules/) hold the rules for every AI agent;
+  [`AGENTS.md`](AGENTS.md) points Codex, Copilot, Cursor and others to them
+- Claude Code skills in [`.claude/skills/`](.claude/skills/), one per layer. Each one designs,
+  stops for your approval, writes and verifies:
+  - `api-resource`: a full resource, using the four layer skills below
+  - `domain-modelling`, `persistence-modelling`, `domain-service`, `application-service`
+  - `infrastructure-service`: a new infrastructure service, or a new driver for one
+- Claude Code subagents in [`.claude/agents/`](.claude/agents/):
+  - `code-reviewer`: a read-only review of a change against the rules, lint, formatting and types
+  - `code-tester`: writes and runs the specs for a feature or a bug fix
 
 ## Contributing
 

@@ -24,6 +24,7 @@ Rule files, listed in the "Rule files" table of `CLAUDE.md` (section numbers as 
 - `Docs/rules/work-in-progress.md`: §14 work in progress
 - `Docs/rules/api-resource.md`: §15 API resources
 - `Docs/rules/seeding.md`: §16 seeding
+- `Docs/rules/testing.md`: §17 testing
 
 Further reading, linked from `CLAUDE.md` §1:
 
@@ -33,3 +34,15 @@ Further reading, linked from `CLAUDE.md` §1:
 - `Docs/architecture/application-architecture.md`: how the layers, processes, request flow and errors fit together
 - `Docs/architecture/infrastructure-layer-pattern.md`: infrastructure services in depth
 - `Docs/features/`: feature reference (email, notifications)
+
+Skills and subagents, in `.claude/`. Claude Code loads them, and any other agent can follow one by reading its file.
+Each one cites the rules above and adds a procedure: design, stop for approval, write, verify.
+
+- `.claude/skills/api-resource/SKILL.md`: a full resource, following `CLAUDE.md` §13.1
+- `.claude/skills/domain-modelling/SKILL.md`: a domain model (§5)
+- `.claude/skills/persistence-modelling/SKILL.md`: a schema, mapper and repository (§6)
+- `.claude/skills/domain-service/SKILL.md`: a domain service (§7)
+- `.claude/skills/application-service/SKILL.md`: an application service and its transaction (§8)
+- `.claude/skills/infrastructure-service/SKILL.md`: an infrastructure service or driver (§11)
+- `.claude/agents/code-reviewer.md`: a read-only review of a change against the rules, lint, formatting and types
+- `.claude/agents/code-tester.md`: specs for a feature or a bug fix (§17)

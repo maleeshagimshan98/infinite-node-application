@@ -26,12 +26,13 @@ the same rule; a § this file doesn't hold is in `CLAUDE.md` or the file its "Ru
 
 1. Interface: `src/application/interfaces/infrastructure/{name}.interface.ts`, extending `IBaseInfrastructureService`
    with a literal `serviceName()`
-2. Config: `src/infrastructure/{name}/driver/{driver}.config.ts`, extending `IDriverConfig` and reading env vars
-3. Driver: `{driver}.driver.ts`, implementing `ICoreDriver<Client, Config>`
-4. Driver loader: `{driver}.driver.loader.ts`
-5. Service: `src/infrastructure/{name}/{name}.service.ts`, implementing your interface
-6. Factory: `{name}-service.factory.ts`, implementing `IServiceFactory<YourInterface>`, switching on
-   `process.env.{NAME}_DRIVER`; `name()` returns the same literal as the service's `serviceName()`
+2. Config: `src/infrastructure/{name}/{driver}/driver/{driver}.config.ts`, extending `IDriverConfig` and reading env
+   vars
+3. Driver: `src/infrastructure/{name}/{driver}/driver/{driver}.driver.ts`, implementing `ICoreDriver<Client, Config>`
+4. Driver loader: `src/infrastructure/{name}/{driver}/driver/{driver}.driver.loader.ts`
+5. Service: `src/infrastructure/{name}/{driver}/{driver}-{name}.service.ts`, implementing your interface
+6. Factory: `src/infrastructure/{name}/{name}-service.factory.ts`, implementing `IServiceFactory<YourInterface>`,
+   switching on `process.env.{NAME}_DRIVER`; `name()` returns the same literal as the service's `serviceName()`
 7. Export from `src/infrastructure/{name}/index.ts`
 8. Add the factory to `src/infrastructure/infrastructure.loader.ts` (any position)
 
