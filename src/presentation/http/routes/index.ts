@@ -5,6 +5,7 @@ import { AuthResourceRoutes } from './auth-resource.routes';
 import { AuthRoleRoutes } from './auth-role.routes';
 import { EmailLogRoutes } from './email-log.routes';
 import { HealthRoutes } from './health.routes';
+import { NotificationLogRoutes } from './notification-log.routes';
 import { UserRoutes } from './user.routes';
 
 const router = Router();
@@ -15,5 +16,6 @@ router.use('/auth/resources', AuthResourceRoutes);
 router.use('/auth/roles', AuthRoleRoutes);
 router.use('/users', UserRoutes);
 router.use('/app/emails', EmailLogRoutes);
+router.use('/app/notifications', NotificationLogRoutes);
 
 export default router;

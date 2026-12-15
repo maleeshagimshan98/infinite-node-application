@@ -172,7 +172,7 @@ only the libraries loaded after it.
 If any step fails, the error is logged and the process exits with code 1.
 
 Mounted routes (`src/presentation/http/routes/index.ts`): `/health`, `/auth`, `/auth/resources`, `/auth/roles`,
-`/users`, `/app/emails`. Which of them are public: §9.5.
+`/users`, `/app/emails`, `/app/notifications`. Which of them are public: §9.5.
 
 ### Shutdown
 

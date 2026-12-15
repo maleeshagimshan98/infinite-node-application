@@ -40,7 +40,8 @@ The seed commands exit with `0` on success and `1` on failure. Existing data is 
 In dependency order (§16.3):
 
 1. **Resources** (`resource.seeder.ts`):
-   - Seeds `users`, `roles`, `resources`, `user-groups` and the email log resource (`EMAIL_LOG_RESOURCE_NAME`).
+   - Seeds `users`, `roles`, `resources`, `user-groups`, and the email log and notification log resources
+     (`EMAIL_LOG_RESOURCE_NAME`, `NOTIFICATION_LOG_RESOURCE_NAME`).
    - Skipped when the `users` resource exists. Resources have no `default` flag to check.
 2. **Roles** (`role.seeder.ts`):
    - Seeds `Administrator`, with full CRUD on every seeded resource (`default: false`), and `Member` (`default: true`),

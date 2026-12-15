@@ -859,7 +859,7 @@ http {
         }
 
         # This service's own routes: it authenticates them itself
-        location ~ ^/api/v1/(auth|users|app/emails|health)(/|$) {
+        location ~ ^/api/v1/(auth|users|app/emails|app/notifications|health)(/|$) {
             proxy_pass  $identity;
             proxy_set_header  Host               $host;
             proxy_set_header  X-Real-IP          $remote_addr;

@@ -17,8 +17,10 @@ notification yet: the notification manager that will do both is planned (`Docs/T
 | `SNSPushNotificationService` (`@aws-sdk/client-sns`)                                                                 | `src/infrastructure/push-notification/sns/`                                                          |
 | Entity (`NOTIFICATION_CHANNELS`, `NOTIFICATION_STATUSES`, `INewNotificationRecord`, `INotificationRecord`, `NewNotification`, `Notification`) | `src/domain/app/notification/models/notification.ts`                                        |
 | Schema, mapper, repository (`notification_logs` collection)                                                          | `src/infrastructure/persistance/database/repositories/mongoose/notification/`                        |
-| `INotificationRepository` (type alias of `IBaseRepository<Notification, NewNotification>` for now)                   | `src/application/interfaces/repositories/notification/notification.repository.interface.ts`          |
+| `INotificationRepository` (`IBaseRepository<Notification, NewNotification>` plus `findNewestFirst()`)                | `src/application/interfaces/repositories/notification/notification.repository.interface.ts`          |
 | `NotificationLoggerService` (`newId`, `getById`, `getAll`, `get(offset, limit)`, `create`, `update`)                 | `src/infrastructure/notification/notification-log/notification-logger.service.ts`                    |
+| `NotificationLogService` (read-only domain service, DI token `notificationLogService`)                               | `src/domain/app/notification/service/notification-log.service.ts`                                    |
+| `NotificationLogController`, `NotificationLogRoutes` (mounted at `/app/notifications`)                               | `src/presentation/http/{controllers/notification,routes}/notification-log.*.ts`                      |
 
 ## Settings
 
@@ -79,7 +81,8 @@ and `sns:ListTopics` for the health check.
 
 The notification log records each notification the application sends or tries to send, one record per channel: which
 service triggered it and when, the topic, the channel, the provider that delivers it, its payload and its status.
-**Nothing writes it yet**, and there are no endpoints. They will mirror the email log (`/app/emails`).
+**Nothing writes it yet.** Admins read it through the endpoints in card 9, which mirror the email log's
+(`/app/emails`).
 
 ### 5. Only the notification infrastructure writes the log
 
@@ -88,9 +91,9 @@ service triggered it and when, the topic, the channel, the provider that deliver
 in DI: the notification manager will build it, and it builds its own `NotificationRepository`.
 **Use cases:**
 
-- read the log → `notificationRepository` is auto-registered for reads
-- the future read-only domain service → name it `NotificationLogService`, mirroring `EmailLogService`, so it stays
-  apart from `NotificationLoggerService`
+- read the log in a feature → inject `notificationLogService` (read-only) or `INotificationRepository`
+- the read side → `NotificationLogService`, a domain service; never confuse it with the writer
+  `NotificationLoggerService`
 - `NotificationLoggerService` gets a repository error → it passes it through unchanged (`RepositoryError`,
   `InfrastructureError`, `PersistanceError`, or a stored record's `DomainEntityError`)
 - `get(offset, limit)` with an out-of-range page → `RangeError`, because the repository treats a `limit` of 0 as
@@ -125,3 +128,18 @@ version is a persistence concern.
 `pending`. Any other move throws `DomainEntityError`.
 **Why:** A job that runs again must neither send a finished notification a second time nor relabel a sent one as
 failed.
+
+### 9. Read the log through the admin endpoints
+
+**Rule:** `GET /api/v1/app/notifications?page=&limit=` (newest first, from
+`INotificationRepository.findNewestFirst()`) and `GET /api/v1/app/notifications/:id`. Both need `read` on the
+`notification-logs` resource (`NOTIFICATION_LOG_RESOURCE_NAME`, see `CLAUDE.md` §9.6). There are no filters yet.
+**Use cases:**
+
+- `data` → returned whole, so anyone with `read` on `notification-logs` sees any personal data a payload holds (phone
+  numbers, device tokens, one-time codes)
+- a field added to the record → it leaves the API only once it is added to
+  `NotificationLogController.toSafeNotification()`. Never add a failure message: it is the raw transport error, which
+  can carry hosts and driver details (`CLAUDE.md` §9.4)
+
+**Reference:** `src/presentation/http/routes/notification-log.routes.ts`

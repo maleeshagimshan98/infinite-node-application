@@ -6,6 +6,7 @@ import type { INewResource } from '@/domain/auth/models/resource';
 import { ROLE_RESOURCE_NAME } from '@/domain/auth/models/role';
 import { USER_RESOURCE_NAME } from '@/domain/user/models/user';
 import { EMAIL_LOG_RESOURCE_NAME } from '@/domain/app/email/models/email';
+import { NOTIFICATION_LOG_RESOURCE_NAME } from '@/domain/app/notification/models/notification';
 
 // No `default` flag exists on Resource to key idempotency off, so a canonical seeded resource
 // name is used as the existence check instead — mirroring user-group.seeder.ts's shape otherwise.
@@ -33,6 +34,7 @@ export async function seedResources(): Promise<boolean> {
       { name: RESOURCE_RESOURCE_NAME, description: 'RBAC resources' },
       { name: 'user-groups', description: 'Customer groups' },
       { name: EMAIL_LOG_RESOURCE_NAME, description: 'Email log records' },
+      { name: NOTIFICATION_LOG_RESOURCE_NAME, description: 'Notification log records' },
     ];
 
     const createdResources = [];

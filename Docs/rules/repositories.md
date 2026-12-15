@@ -18,7 +18,7 @@ and `delete`, each with an optional `TransactionOptions` last; duplicating them 
 **Use cases:**
 
 - the interface with no custom queries → a type alias, `export type I{Model}Repository = IBaseRepository<{Model}, New{Model}>`
-  (`INotificationRepository`); an empty `interface … extends IBaseRepository<…> {}` fails `no-empty-object-type` (§12.3).
+  (`IRoleRepository`); an empty `interface … extends IBaseRepository<…> {}` fails `no-empty-object-type` (§12.3).
   With custom queries → an interface that extends it (`IEmailRepository`)
 - nothing found → the repository returns `null`; the domain service throws `NOT_FOUND` (§7.2)
 - an update → `update(id, item)` takes the domain model you read and changed, and is a conditional write (§6.8)

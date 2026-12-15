@@ -10,6 +10,9 @@ import type {
 import { DomainEntity } from '@/domain/base/base.domain-entity';
 import { DomainEntityError } from '@/domain/base/domain-entity.error';
 
+/** The RBAC resource a role needs `read` on to read the notification log through the API. */
+export const NOTIFICATION_LOG_RESOURCE_NAME = 'notification-logs';
+
 /** Every channel a notification can go out on. The notification log's schema accepts only these. */
 export const NOTIFICATION_CHANNELS: readonly INotificationChannel[] = ['email', 'sms', 'push notification', 'webhook'];
 
