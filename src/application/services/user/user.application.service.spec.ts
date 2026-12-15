@@ -553,15 +553,17 @@ describe('UserApplicationService', () => {
 
     it('answers USER_PERMISSION_ERROR, not CONFLICT, to a stale version on a user the caller cannot reach', async () => {
       await expect(run(OTHER_ID, MEMBER)).rejects.toMatchObject({ type: 'USER_PERMISSION_ERROR' });
-      expect(userRepository.update).not.toHaveBeenCalled();
-      expect(userRepository.delete).not.toHaveBeenCalled();
-      expect(loginService.revokeAllForUser).not.toHaveBeenCalled();
       // The same stale version on the caller's own user is a CONFLICT: the version is checked, after the guard.
       await expect(run(USER_ID, MEMBER)).rejects.toMatchObject({ type: 'CONFLICT' });
+      // The domain write runs for the caller's own user (it is what answers CONFLICT), so only the side effects below
+      // are checked, not the domain write spies of expectNoSideEffect().
       expect(userRepository.update).not.toHaveBeenCalled();
       expect(userRepository.delete).not.toHaveBeenCalled();
+      expect(codeRepository.create).not.toHaveBeenCalled();
+      expect(codeRepository.update).not.toHaveBeenCalled();
       expect(loginService.revokeAllForUser).not.toHaveBeenCalled();
       expect(loginApplicationService.evictLoginRecords).not.toHaveBeenCalled();
+      expect(emailService.enqueueEmail).not.toHaveBeenCalled();
     });
   });
 
