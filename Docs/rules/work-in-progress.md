@@ -7,8 +7,6 @@ and what isn't yet. Planned work is in `Docs/TODO.yml`.
 
 ## 14. Work in progress
 
-- **Permission checks (§9.6):** only `/app/emails` and `/app/notifications` use `PermissionMiddleware`. `/auth/roles`, `/auth/resources` and
-  `/users` check login only, so any logged-in user can change role permissions.
 - **Email (`Docs/features/email.md`):** SMTP and SES drivers, queued through `EmailWorker` and logged; admin reads at
   `/app/emails`. Planned: status webhook, attachments.
 - **Push notifications:** sent directly through AWS SNS. No SMS driver, no queueing, no logging (notification manager
