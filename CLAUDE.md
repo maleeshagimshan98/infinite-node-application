@@ -26,7 +26,7 @@ files are as binding as the ones here.
 | §10      | `Docs/rules/errors.md`               | Which error to throw, or how an error reaches the client                            |
 | §11      | `Docs/rules/infrastructure.md`       | An infrastructure service, driver, queue worker, external HTTP call, email or push |
 | §13.3    | `Docs/rules/pull-requests.md`        | A pull request                                                                      |
-| §14      | `Docs/rules/work-in-progress.md`     | Permissions, email, push notifications, the notification log or OpenTelemetry      |
+| §14      | `Docs/rules/work-in-progress.md`     | Email, push notifications, the notification log or OpenTelemetry                   |
 | §15      | `Docs/rules/api-resource.md`         | A resource's file set, a change to a domain model, or a middleware                 |
 | §16      | `Docs/rules/seeding.md`              | A seeder                                                                            |
 | §17      | `Docs/rules/testing.md`              | A spec, or the tests for a feature or a bug fix                                     |
