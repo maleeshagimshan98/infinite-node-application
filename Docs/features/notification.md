@@ -26,7 +26,7 @@ notification yet: the notification manager that will do both is planned (`Docs/T
 
 | Variable                                                                                 | Default         | Meaning                                                                                  |
 | ---------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `PUSH_NOTIFICATION_DRIVER`                                                               | `inmemory`      | `inmemory` / `in-memory` or `aws-sns`. Any other value fails startup with `DRIVER_ERROR` |
+| `PUSH_NOTIFICATION_DRIVER`                                                               | `inmemory`      | `inmemory` or `aws-sns`. Any other value fails startup with `DRIVER_ERROR`               |
 | `PUSH_NOTIFICATION_SNS_REGION`                                                           | `AWS_REGION`    | SNS region. Startup fails with `DriverError` when neither is set                         |
 | `PUSH_NOTIFICATION_SNS_BROADCAST_TOPIC_ARN`                                              | —               | The topic every device is subscribed to; needed only for broadcasts                      |
 | `PUSH_NOTIFICATION_SNS_CONNECTION_TIMEOUT`, `PUSH_NOTIFICATION_SNS_REQUEST_TIMEOUT`      | `5000`, `10000` | SNS timeouts (ms)                                                                        |

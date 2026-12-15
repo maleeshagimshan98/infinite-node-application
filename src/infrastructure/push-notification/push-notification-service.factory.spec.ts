@@ -37,7 +37,7 @@ describe('PushNotificationServiceFactory', () => {
     process.env = originalEnv;
   });
 
-  it.each([['inmemory'], ['in-memory'], [undefined]])(
+  it.each([['inmemory'], ['INMEMORY'], [undefined]])(
     'builds the in-memory notification service for PUSH_NOTIFICATION_DRIVER=%s',
     async (driver) => {
       if (driver) {
@@ -78,7 +78,7 @@ describe('PushNotificationServiceFactory', () => {
     await expect(new PushNotificationServiceFactory().create()).rejects.toBeInstanceOf(RangeError);
   });
 
-  it.each(['sns', 'fcm'])('rejects PUSH_NOTIFICATION_DRIVER=%s', async (driver) => {
+  it.each(['sns', 'fcm', 'in-memory', 'aws_sns'])('rejects PUSH_NOTIFICATION_DRIVER=%s', async (driver) => {
     process.env.PUSH_NOTIFICATION_DRIVER = driver;
 
     const thrown = await new PushNotificationServiceFactory().create().catch((e: unknown) => e);

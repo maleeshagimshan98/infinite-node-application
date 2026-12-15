@@ -43,7 +43,7 @@ const SENT = new Notification({
   triggered_on: new Date('2026-02-01T00:00:00.000Z'),
   topic: 'auth.one_time_code',
   channel: 'sms',
-  service_provider: 'aws_sns',
+  service_provider: 'aws-sns',
   data: PAYLOAD,
   status: 'sent',
 });
@@ -55,7 +55,7 @@ const PENDING = new Notification({
   triggered_on: new Date('2026-01-01T00:00:00.000Z'),
   topic: 'order.shipped',
   channel: 'push notification',
-  service_provider: 'in_memory',
+  service_provider: 'inmemory',
   data: { order_id: 'SO-1001' },
   status: 'pending',
 });
@@ -180,7 +180,7 @@ describe('NotificationLogController', () => {
         triggered_on: '2026-02-01T00:00:00.000Z',
         topic: 'auth.one_time_code',
         channel: 'sms',
-        service_provider: 'aws_sns',
+        service_provider: 'aws-sns',
         status: 'sent',
       });
       expect(body.data[0]?.data).toEqual(PAYLOAD);

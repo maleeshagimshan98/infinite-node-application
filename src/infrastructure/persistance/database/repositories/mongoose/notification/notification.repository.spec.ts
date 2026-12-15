@@ -34,7 +34,7 @@ function rawNotification(topic: string): Record<string, unknown> {
     triggered_on: new Date('2026-01-01T00:00:00.000Z'),
     topic,
     channel: 'push notification',
-    service_provider: 'in_memory',
+    service_provider: 'inmemory',
     data: { order_id: 'SO-1001' },
     status: 'pending',
   };
@@ -52,7 +52,7 @@ function pendingNotification(topic: string): NewNotification {
     triggered_on: new Date('2026-01-01T00:00:00.000Z'),
     topic,
     channel: 'push notification',
-    service_provider: 'in_memory',
+    service_provider: 'inmemory',
     data: { order_id: 'SO-1001' },
     status: 'pending',
   });

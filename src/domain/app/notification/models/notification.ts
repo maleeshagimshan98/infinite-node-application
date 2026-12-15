@@ -124,7 +124,8 @@ export class NewNotification extends DomainEntity {
   }
 
   /**
-   * The notification driver that delivers it, e.g. `in_memory`, `aws_sns` or `fcm`.
+   * The driver that delivers it, spelled as its driver setting spells it: `inmemory` or `aws-sns` for a push
+   * notification (`PUSH_NOTIFICATION_DRIVER`).
    */
   get service_provider(): string {
     return this._service_provider;

@@ -283,7 +283,7 @@ export class StorageServiceFactory implements IServiceFactory<IStorage> {
 - `IServiceFactory<T>` types `name()` as `ReturnType<T['serviceName']>` → the compiler rejects a `name()` that
   differs from the interface's literal
 - case-insensitive values → lowercase before the `switch` (`EMAIL_DRIVER`, `QUEUE_DRIVER`,
-  `PUSH_NOTIFICATION_DRIVER`); an alias → an extra `case` (`inmemory` / `in-memory`)
+  `PUSH_NOTIFICATION_DRIVER`)
 - a planned driver → keep a `case` that throws `DRIVER_ERROR` "not yet implemented", so the value is reserved and the
   message says why
 - `create()` throws → the error leaves `InfrastructureManager.init()` and the process exits with code 1

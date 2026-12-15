@@ -98,7 +98,6 @@ export class PushNotificationServiceFactory implements IServiceFactory<IPushNoti
   async create(): Promise<IPushNotificationService> {
     const notificationType = process.env.PUSH_NOTIFICATION_DRIVER || 'inmemory';
     switch (notificationType.toLowerCase()) {
-      case 'in-memory':
       case 'inmemory':
         return await this.createInMemoryNotificationService();
       case 'aws-sns':

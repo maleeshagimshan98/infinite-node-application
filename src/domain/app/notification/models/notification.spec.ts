@@ -13,7 +13,7 @@ const pending: INewNotificationRecord = {
   triggered_on: new Date('2026-11-19T10:00:00Z'),
   topic: 'order.shipped',
   channel: 'push notification',
-  service_provider: 'in_memory',
+  service_provider: 'inmemory',
   data: { order_id: 'SO-1001' },
   status: 'pending',
 };

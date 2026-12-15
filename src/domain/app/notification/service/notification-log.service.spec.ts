@@ -44,7 +44,7 @@ function sentNotification(): Notification {
     triggered_on: new Date('2026-01-01T00:00:00.000Z'),
     topic: 'order.shipped',
     channel: 'push notification',
-    service_provider: 'in_memory',
+    service_provider: 'inmemory',
     data: { order_id: 'SO-1001' },
     status: 'sent',
   });

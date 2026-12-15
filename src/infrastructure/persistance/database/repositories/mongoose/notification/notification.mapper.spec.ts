@@ -20,7 +20,7 @@ const fields = {
   triggered_on: TRIGGERED_ON,
   topic: 'order.shipped',
   channel: 'sms' as const,
-  service_provider: 'in_memory',
+  service_provider: 'inmemory',
   data: { order_id: 'SO-1001' },
   status: 'pending' as const,
 };
