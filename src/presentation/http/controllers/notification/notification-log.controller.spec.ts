@@ -104,11 +104,11 @@ function sortedKeys(item: Record<string, unknown>): string[] {
 }
 
 describe('NotificationLogController', () => {
-  const logger: ILogger = {
-    serviceName: () => 'logger',
-    singleton: () => true,
-    deferred: () => false,
-    getDriver: () => null,
+  const logger: jest.Mocked<ILogger> = {
+    serviceName: jest.fn(() => 'logger' as const),
+    singleton: jest.fn(() => true as const),
+    deferred: jest.fn(() => false as const),
+    getDriver: jest.fn(),
     logInfo: jest.fn(),
     logError: jest.fn(),
     logDebug: jest.fn(),
