@@ -68,7 +68,7 @@ existing factory. §11.1 gives each file's path, and `src/infrastructure/email/`
 
 1. Run `npx tsc --noEmit`, `npm run lint` and `npx prettier --check <files>`.
 2. In Claude Code, run two subagents:
-   - `code-reviewer`, to review the files;
+   - `code-reviewer`, to review the files against the user's request, quoted word for word in its prompt;
    - `code-tester`, to write specs for the driver, the service and the factory (§17, card 15). The factory gets one
      case per driver value, plus the `DRIVER_ERROR` default.
 3. Propose the new rows as before → after text, and **STOP** until the user approves them, because these are rule and

@@ -81,7 +81,8 @@ and its MUST / NEVER list, and skip its Phase 1: the design is already approved.
 1. Run the §13.2 checks: `npm run lint`, `npx tsc --noEmit` and `npm run build`. Then run `npm test`.
 2. For a new or changed index, run `npm run db:indexes:check`, then `npm run db:indexes` (§6.7).
 3. In Claude Code, run two subagents:
-   - `code-reviewer`, to review every file of the resource;
+   - `code-reviewer`, to review every file of the resource against the user's request, quoted word for word in
+     its prompt;
    - `code-tester`, to write specs (§17).
 4. Fill the Report template.
 

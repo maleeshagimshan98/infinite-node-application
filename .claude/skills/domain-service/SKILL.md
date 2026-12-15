@@ -65,7 +65,7 @@ the business rules that span records: existence, uniqueness, references and vers
 
 1. Run `npx tsc --noEmit`, `npm run lint` and `npx prettier --check <files>`.
 2. In Claude Code, run two subagents:
-   - `code-reviewer`, to review the files;
+   - `code-reviewer`, to review the files against the user's request, quoted word for word in its prompt;
    - `code-tester`, to write specs for each method's success path and each `@throws` type (§17.5).
 3. Fill the Report template.
 

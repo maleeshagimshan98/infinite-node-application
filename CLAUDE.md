@@ -100,7 +100,7 @@ Local services (`docker-compose.yml`):
 | `domain-service` skill                         | A domain service (§7)                                                                |
 | `application-service` skill                    | An operation that needs a database transaction (§8)                                  |
 | `infrastructure-service` skill                 | An infrastructure service, or a new driver for one (§11)                             |
-| `code-reviewer` subagent                       | A review of a change against these rules, lint, formatting and types; it never edits |
+| `code-reviewer` subagent                       | A review against the user's request, the rules, lint, formatting and types; no edits |
 | `code-tester` subagent                         | Specs for a feature or a bug fix, written and run (§17)                              |
 
 Each skill cites the rules and holds a procedure: design, stop for approval, write, verify. Another agent can follow
@@ -400,16 +400,26 @@ walks through this checklist.
 
 A change is done only when all four hold:
 
-1. **Logic correct:** it does what was asked and follows every rule in this file and in the rule files for what it
-   touched.
+1. **Logic correct:** it does what the user asked, changes nothing they didn't ask for unless a rule requires it, and
+   follows every rule in this file and in the rule files for what it touched.
 2. **JSDoc** present and correct (§12.5): the `jsdoc/*` lint rules pass, and every `@throws` list is complete.
 3. **No lint errors:** `npm run lint` is clean (`npm run lint:fix` / `npm run format` fix most).
 4. **No type errors:** `npx tsc --noEmit` passes and `npm run build` succeeds.
 
-Run `npm test` too; a pull request records all of these. In Claude Code:
+Run `npm test` too; a pull request records all of these. When you report a change as done, show the user how it
+meets item 1, so they can check it against the diff:
 
-- the `code-reviewer` subagent checks 1–4, except `npm run build`, which rewrites files;
-- the `code-tester` subagent writes and runs the specs (§17).
+- each thing the user asked for, in their own words, marked done, partial or missing, with the file:line that does it;
+- every other change in the diff, with the rule that requires it.
+
+In Claude Code:
+
+- the `code-reviewer` subagent checks 1–4, except `npm run build`, which rewrites files. It can't see the
+  conversation, so its prompt quotes the user's request word for word (every message of theirs that asked for the
+  change, and any design they approved) and names the diff to review;
+- the `code-tester` subagent writes and runs the specs (§17);
+- after each turn that changed files, the Stop hook `.claude/hooks/request-check.mjs` sends Claude back to run the
+  `code-reviewer` on that turn's diff, at most twice a turn.
 
 ### 13.4 New infrastructure service
 

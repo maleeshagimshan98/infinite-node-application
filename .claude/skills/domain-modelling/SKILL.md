@@ -48,7 +48,7 @@ one is needed.
 
 1. Run `npx tsc --noEmit`, `npm run lint` and `npx prettier --check <files>`.
 2. In Claude Code, run two subagents:
-   - `code-reviewer`, to review the files;
+   - `code-reviewer`, to review the files against the user's request, quoted word for word in its prompt;
    - `code-tester`, to write specs for the invariants (§17).
 3. Fill the Report template.
 

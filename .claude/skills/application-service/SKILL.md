@@ -48,7 +48,7 @@ owns the database transaction for an operation whose writes must succeed or fail
 
 1. Run `npx tsc --noEmit`, `npm run lint` and `npx prettier --check <files>`.
 2. In Claude Code, run two subagents:
-   - `code-reviewer`, to review the files;
+   - `code-reviewer`, to review the files against the user's request, quoted word for word in its prompt;
    - `code-tester`, to write specs (§17.3). They check what runs inside the transaction, that the side effects run
      only after the commit, and that nothing runs when the operation fails.
 3. Fill the Report template.

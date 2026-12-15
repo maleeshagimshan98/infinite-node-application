@@ -290,8 +290,11 @@ and transaction specs), which need a real MongoDB at `MONGODB_TEST_URI` (default
   - `domain-modelling`, `persistence-modelling`, `domain-service`, `application-service`
   - `infrastructure-service`: a new infrastructure service, or a new driver for one
 - Claude Code subagents in [`.claude/agents/`](.claude/agents/):
-  - `code-reviewer`: a read-only review of a change against the rules, lint, formatting and types
+  - `code-reviewer`: a read-only review of a change against your request, the rules, lint,
+    formatting and types
   - `code-tester`: writes and runs the specs for a feature or a bug fix
+- A Claude Code Stop hook, [`.claude/hooks/request-check.mjs`](.claude/hooks/request-check.mjs):
+  after each turn that changed files, it sends Claude back to run `code-reviewer` on that change
 
 ## Contributing
 

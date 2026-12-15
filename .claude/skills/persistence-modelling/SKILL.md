@@ -76,7 +76,7 @@ Domain model (New{Model} / {Model})  ◄── mapper.toDomain() ◄────
 1. Run `npx tsc --noEmit`, `npm run lint` and `npx prettier --check <files>`.
 2. For a new or changed index, run `npm run db:indexes:check` and then `npm run db:indexes` (§6.7).
 3. In Claude Code, run two subagents:
-   - `code-reviewer`, to review the files;
+   - `code-reviewer`, to review the files against the user's request, quoted word for word in its prompt;
    - `code-tester`, to write specs. A spec that relies on an index uses a database of its own (§17.6).
 4. Fill the Report template.
 
