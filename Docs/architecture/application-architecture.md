@@ -125,6 +125,7 @@ dependency by its **parameter name** (§4.2). Registrations come from three plac
 | -------------------------------------------------------------------------- | --- | ------ |
 | `application/services/**/*.service.{ts,js}`                                | ✅  | ✅     |
 | `domain/**/service/*.service.{ts,js}`                                      | ✅  | ✅     |
+| `domain/app/rbac-policy/**/*.guard.{ts,js}`                                | ✅  | ✅     |
 | `infrastructure/persistance/database/repositories/**/*.repository.{ts,js}` | ✅  | ✅     |
 | `presentation/http/controllers/**/*.controller.{ts,js}`                    | ✅  | —      |
 | `application/workers/**/*.worker.{ts,js}`                                  | —   | ✅     |

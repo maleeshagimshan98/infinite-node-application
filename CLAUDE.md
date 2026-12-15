@@ -122,8 +122,8 @@ src/
 │   ├── services/{feature}/      # Application services (database transactions)
 │   └── workers/{feature}/       # Queue workers (worker process only)
 ├── domain/
-│   ├── base/                    # DomainEntity, DomainEntityError, BaseDomainService, DomainServiceError
-│   └── {feature}/               # auth, user, app/email, app/notification, health
+│   ├── base/                    # DomainEntity, DomainEntityError, BaseDomainService, DomainServiceError, guards/RbacGuard
+│   └── {feature}/               # auth, user, app/email, app/notification, app/rbac-policy (guards), health
 │       ├── models/              # Domain models (+ guards/ when needed)
 │       └── service/             # Domain services
 └── infrastructure/
@@ -198,6 +198,7 @@ file is named after its class (§12.4).
 | --------------------------------------------------------------------- | ------------ | ------------------------------------------------------- |
 | `application/services/**/*.service.ts`                                | API + worker | `SignupApplicationService` → `signupApplicationService` |
 | `domain/**/service/*.service.ts`                                      | API + worker | `RoleService` → `roleService`                           |
+| `domain/app/rbac-policy/**/*.guard.ts`                                | API + worker | `UserReadGuard` → `userReadGuard`                       |
 | `infrastructure/persistance/database/repositories/**/*.repository.ts` | API + worker | `RoleRepository` → `roleRepository`                     |
 | `presentation/http/controllers/**/*.controller.ts`                    | API only     | `RoleController` → `roleController`                     |
 | `application/workers/**/*.worker.ts`                                  | Worker only  | `EmailWorker` → `emailWorker`                           |
@@ -206,6 +207,9 @@ file is named after its class (§12.4).
 
 - a worker → also implement `IWorker`; `InfiniteNodeWorker` starts every registration whose name ends in `Worker` (§11.5)
 - app metadata → `appMetadata` (`IAppMetadata`: name, version, url, port, environment) is registered by both processes
+- an RBAC guard (a subclass of `RbacGuard`) → give it a constructor with no parameters that calls
+  `super(resourceName, action)`. Without one, CLASSIC injection resolves `RbacGuard`'s own parameters, and resolving
+  the guard fails
 
 ### 4.2 Name constructor parameters after DI tokens
 

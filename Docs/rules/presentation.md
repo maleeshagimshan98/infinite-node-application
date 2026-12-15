@@ -136,5 +136,8 @@ role or no loaded resources is a refusal (`User.hasPermission()` → `Role.hasPe
   `Administrator`
 - an already seeded database (the seeders skip it) → create the resource (`POST /auth/resources`) and grant it to a
   role (`PUT /auth/roles/:id` with the role's full `resource_permissions`)
+- a route that returns a list → keep the default context, `ALL`. A role that grants only `OWN` or `SPECIFIC`
+  reaches records by id only, where a guard checks each record: `GET /users/:id` passes `[ALL, OWN]`, and
+  `GET /users` passes nothing, so a caller without `ALL` gets 403
 
 **Reference:** `src/presentation/http/middleware/PermissionMiddleware.ts`, `src/presentation/http/routes/email-log.routes.ts`
