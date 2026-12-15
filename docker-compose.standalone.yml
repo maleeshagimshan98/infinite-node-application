@@ -4,8 +4,9 @@
 #   npm run docker:deploy:standalone
 #   (docker compose -f docker-compose.yml -f docker-compose.standalone.yml up -d --build)
 #
-# Put the certificate chain and key in ./nginx/certs (fullchain.pem, privkey.pem) first: Docs/Getting_Started.md
-# shows how to make a self-signed pair. MongoDB and Redis keep their loopback-only ports from docker-compose.yml.
+# Put the certificate chain and key in ./nginx/certs (fullchain.pem, privkey.pem) first:
+# Docs/guides/Deployment_Guide.md, section 5.3, shows how to make a self-signed pair. MongoDB and Redis keep their
+# loopback-only ports from docker-compose.yml.
 
 services:
   app:

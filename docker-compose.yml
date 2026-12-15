@@ -1,7 +1,7 @@
 # Single-instance stack for infinite-node-application (app + worker + MongoDB + Redis, and the one-off jobs that
 # initiate the replica set, build the indexes and seed the database).
 #
-# Setup (step by step: Docs/Getting_Started.md, section 2):
+# Setup (step by step: Docs/guides/Deployment_Guide.md, section 5.2):
 #   1. cp .env.example .env               Compose uses its APP_NAME (container and image names)
 #      cp .env.example .env.production    the services load this one
 #   2. In .env.production, fill in COOKIE_SECRET, SESSION_SECRET, JWT_PRIVATE_KEY, JWT_PUBLIC_KEY and the app's
@@ -14,8 +14,8 @@
 #
 # MongoDB and Redis run with authentication on, and publish their ports on 127.0.0.1 only, for tools on the host.
 #
-# Standalone production stack (nginx with TLS in front of the app; Docs/Getting_Started.md, section 6): add the
-# overlay file —
+# Standalone production stack (nginx with TLS in front of the app; Docs/guides/Deployment_Guide.md, section 5.3): add
+# the overlay file —
 #   npm run docker:deploy:standalone
 #   (docker compose -f docker-compose.yml -f docker-compose.standalone.yml up -d --build)
 #

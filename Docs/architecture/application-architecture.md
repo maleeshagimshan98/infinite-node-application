@@ -397,9 +397,10 @@ paths are `CLAUDE.md` §15.1.
   or updates its password and roles when it exists. `mongooseConfig()` logs in with `MONGODB_NAME` as the
   `authSource`.
 - **Redis.** `users.acl` holds `default`, the admin (its plain-text password in `secrets/redis/default.password`, for
-  the healthcheck), and the app's user, limited to the keys under `infinite_node_application:` (cache), `rl:` (rate
-  limiter) and `bull:` (BullMQ), with no channels and no admin or dangerous commands except `INFO`, which BullMQ
-  needs. Passwords are stored as SHA-256 hashes.
+  the healthcheck), and the app's user, limited to the keys under `{APP_NAME}:` (the login-records cache
+  `{APP_NAME}:login_records` and the rate limiter's `{APP_NAME}:rl:*`) and `bull:` (BullMQ), with no channels and no
+  admin or dangerous commands except `INFO`, which BullMQ needs. Passwords are stored as SHA-256 hashes. The
+  `APP_NAME` prefix keeps the keys of services that share one Redis apart.
 - **Secrets.** `./secrets` is gitignored, with `*.example` templates committed. Only `mongodb`, `mongodb-init` and
   `redis` mount it, read-only; `.dockerignore` keeps it, `mongodb/` and `nginx/` out of the image.
 
@@ -409,6 +410,11 @@ the certificate in `nginx/certs/`, redirects HTTP to HTTPS, passes WebSocket upg
 accepts bodies up to 10 MB. The app's port is no longer published, and `TRUST_PROXY=1` makes Express take the
 client's IP, protocol and host from nginx's `X-Forwarded-*` headers (`server.config.ts`).
 
+**As a microservice.** This repository has no compose file for it: a shared platform's own compose file runs this
+image (the API, the worker and the `db-indexes` / `seed` jobs) next to its gateway (nginx), its MongoDB replica set and
+its Redis, which hold this service's database and ACL user. The API publishes no port, and other services' routes can
+go through the gateway's `auth_request` to `/api/v1/auth/validate`, which answers `X-User-Id` and `X-User-Groups`.
+
 `docker-compose.observability.yml` turns telemetry on for `app` and `worker` and adds Grafana's `otel-lgtm` (UI 3300,
 OTLP 4318).
 
@@ -417,8 +423,10 @@ dependencies) → `production` (runs `dist/` as a non-root user under `dumb-init
 `/app/logs` and `/app/storage` (the local storage root) for that user, exposes 3000, and health-checks
 `/api/v1/health/live` on `NODE_PORT` (default 3000).
 
-**Without Docker:** `npm run dev` / `npm run worker:dev` (or both under pm2 with `npm run dev:all`), and
-`ecosystem.prod.config.js` for both compiled processes.
+**Without Docker:** `npm run dev` / `npm run worker:dev` (or both under pm2 with `npm run dev:all`, which runs them
+with tsx and watches `src/`), and `npm run start:all` (`ecosystem.prod.config.js`) for both compiled processes.
+
+How to run each model, step by step: `Docs/guides/Deployment_Guide.md`.
 
 **CI:** `.github/workflows/docker-ecr.yml` builds the production image on a push to `main` and pushes it to Amazon ECR,
 tagged `latest` and with the commit SHA. The ECS services and their infrastructure live outside this repository.
@@ -448,4 +456,5 @@ Behaviour that differs from what you might expect. Planned work: `CLAUDE.md` §1
 | `Docs/prompts/Domain_Model_Repository_Mapper_Guide.md`    | Domain models, schemas, mappers, sub-documents                  |
 | `Docs/prompts/Database_Seeding_Guide.md`                  | Seeders                                                         |
 | `Docs/features/email.md`, `Docs/features/notification.md` | Email and push notification specifics                           |
-| `Docs/Getting_Started.md`                                 | Local setup, environment, secrets, the standalone stack         |
+| `Docs/Getting_Started.md`                                 | A first run: which way to run it, and what the seeders create   |
+| `Docs/guides/Deployment_Guide.md`                         | Every deployment model, its config files, env, keys, secrets    |

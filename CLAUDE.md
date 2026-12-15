@@ -52,14 +52,16 @@ process for queued jobs. Owner: Maleesha Gimshan ([@maleeshagimshan98](https://g
 | Build / run        | `tsc` + `tsc-alias`; `tsx watch` in dev; pm2 for both processes                                |
 | Tests / tooling    | Jest, ESLint, Prettier, Husky + lint-staged                                                    |
 
-Deployment: Docker Compose locally, or on a single host with `docker-compose.standalone.yml` (nginx with TLS in front
-of the app). GitHub Actions builds the image and pushes it to Amazon ECR (`.github/workflows/docker-ecr.yml`); the ECS
-services and their infrastructure code live outside this repository.
+Deployment: Docker Compose locally, on a single host with `docker-compose.standalone.yml` (nginx with TLS in front of
+the app), or as one service in a shared platform's own compose file; without Docker, pm2 runs both processes. Every model, step by step: `Docs/guides/Deployment_Guide.md`. GitHub Actions builds the image and pushes it
+to Amazon ECR (`.github/workflows/docker-ecr.yml`); the ECS services and their infrastructure code live outside this
+repository.
 
 | Command                                              | What it does                                                                                  |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `npm run dev` / `npm run worker:dev`                 | Type-check, then run the API (`src/index.ts`) / the worker (`src/worker.ts`) with `tsx watch` |
-| `npm run dev:all`                                    | Both processes under pm2                                                                      |
+| `npm run dev:all`                                    | Both processes under pm2, with tsx (`ecosystem.dev.config.js`; pm2 is a dev dependency)       |
+| `npm run start:all`                                  | Build, then run both compiled processes under pm2 (`ecosystem.prod.config.js`)                |
 | `npm run build`                                      | `prettier --write .`, then `tsc` + `tsc-alias` into `dist/`                                   |
 | `npm test`                                           | Jest                                                                                          |
 | `npm run lint` / `npm run lint:fix`                  | ESLint (with Prettier) on `src/`                                                              |
@@ -80,7 +82,8 @@ Local services (`docker-compose.yml`):
 
 | Guide                                                     | Read it for                                                          |
 | --------------------------------------------------------- | -------------------------------------------------------------------- |
-| `Docs/Getting_Started.md`                                 | Local setup, env, secrets, the standalone stack (nginx and TLS)      |
+| `Docs/Getting_Started.md`                                 | A first run: which way to run it, and what the seeders create        |
+| `Docs/guides/Deployment_Guide.md`                         | Every way to run it (npm, pm2, Docker, microservice); env, secrets   |
 | `Docs/prompts/API_Resource_Guide.md`                      | Building a full resource, layer by layer                             |
 | `Docs/prompts/Domain_Model_Repository_Mapper_Guide.md`    | Domain models, schemas, mappers, sub-documents                       |
 | `Docs/prompts/Database_Seeding_Guide.md`                  | Seeders                                                              |

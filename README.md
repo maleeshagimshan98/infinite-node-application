@@ -23,7 +23,7 @@ This repo is designed to be cloned, configured via environment files, and run lo
 
 ## Tech Stack
 
-- Runtime: Node.js 18+ (Dockerfile uses Node 22 Alpine)
+- Runtime: Node.js 22 (the Dockerfile uses Node 22 Alpine)
 - Framework: Express 4
 - Language: TypeScript 5
 - DI: Awilix + awilix-express
@@ -34,14 +34,15 @@ This repo is designed to be cloned, configured via environment files, and run lo
 
 ## Quickstart
 
-> For the full first-run walkthrough (Docker Compose vs. local setup, generating JWT keys for
-> local and production environments, what the seeders create and why order matters, production
-> notes), see
-> [`Docs/Getting_Started.md`](Docs/Getting_Started.md). The steps below are the short version.
+> Every way to run the app (locally with npm or pm2, in Docker with or without nginx, or as a microservice), with its
+> env files, JWT keys, secrets and certificates, is in
+> [`Docs/guides/Deployment_Guide.md`](Docs/guides/Deployment_Guide.md). What the seeders create, and why the order
+> matters: [`Docs/Getting_Started.md`](Docs/Getting_Started.md). The steps below are the short version, for local
+> development.
 
 Prerequisites
 
-- Node.js 18+ (LTS recommended) and npm
+- Node.js 22 and npm
 - MongoDB 7+ running as a **replica set** (a single-node `rs0` is enough) — required, the
   application/domain services run multi-document transactions, which MongoDB only supports inside
   a replica set. Setting it up via Docker Compose (below) handles this for you; for a native
@@ -60,80 +61,26 @@ npm ci
 
 2. Environment files
 
-Outside production, the app loads `.env.${NODE_ENV}` in src/app/core/config/load-env.ts (in production, Docker
-Compose or PM2 injects `.env.production`):
+Copy the template, then fill in the secrets (JWT keys, cookie and session secrets) and the database connection, as
+[the Deployment guide](Docs/guides/Deployment_Guide.md#41-prepare-mongodb-redis-and-envdevelopment) shows:
 
-```ts
-dotenv.config({
-  path: path.resolve(__dirname, `../../../../.env.${process.env.NODE_ENV}`),
-  override: false,
-});
+```powershell
+cp .env.example .env.development
 ```
 
-Create .env.development for local dev (example):
-
-```dotenv
-# App
-NODE_ENV=development
-APP_NAME=Infinite Node Application
-APP_VERSION=1.0.0
-APP_BASE_URL=http://localhost:3000
-API_URL_PREFIX=/api/v1
-NODE_PORT=3000
-
-# MongoDB — replicaSet is required, the domain layer runs multi-document transactions
-MONGODB_URI=mongodb://localhost:27017/infinite-node?replicaSet=rs0
-
-# Redis / Cache
-CACHE_DRIVER=redis
-REDIS_SERVER_URL=redis://127.0.0.1:6379
-REDIS_TTL=3600
-
-# JWT (RS256) — see Docs/Getting_Started.md#4-generating-jwt-rs256-keys to generate these
-JWT_PRIVATE_KEY=
-JWT_PUBLIC_KEY=
-
-# Sessions & Cookies
-COOKIE_SECRET=dev_cookie_secret
-SESSION_SECRET=dev_session_secret
-SESSION_RESAVE=false
-SESSION_SAVE_UNINITIALIZED=false
-COOKIE_DOMAIN=localhost
-COOKIE_PATH=/
-COOKIE_PRIORITY=low
-COOKIE_SECURE=false
-COOKIE_HTTP_ONLY=true
-COOKIE_MAX_AGE=3600000
-COOKIE_PARTITIONED=false
-
-# CORS
-CORS_ORIGIN=*
-CORS_METHODS=GET,POST,PUT,DELETE,OPTIONS
-# ETag lets browser clients read the version they send back in If-Match
-CORS_EXPOSED_HEADERS=ETag
-CORS_CREDENTIALS=false
-
-# Rate limiting
-RATE_LIMIT_WINDOW_MS=900000
-RATE_LIMIT_MAX=100
-
-# Logging (Winston)
-WINSTON_LOG_FILE_NAME=./logs/application-%DATE%.log
-# Used by the worker process instead (it sets INSTANCE_TYPE=WORKER itself)
-WINSTON_APP_WORKER_LOG_FILE_NAME=./logs/worker-%DATE%.log
-WINSTON_APP_WORKER_ERROR_LOG_FILE_NAME=./logs/worker-error-%DATE%.log
-WINSTON_LOG_DATE_PATTERN=YYYY-MM-DD
-WINSTON_LOG_LEVEL=info
-```
+Outside production the app loads `.env.${NODE_ENV}` itself (`src/app/core/config/load-env.ts`); in production, Docker
+Compose or pm2 injects `.env.production`. Which model reads which file:
+[Deployment guide, section 3.1](Docs/guides/Deployment_Guide.md#31-env-files-which-model-reads-which).
 
 3. Seed default data
 
 The app expects some default data to exist before it's usable — default RBAC resources/roles and
 the default user group new signups are assigned to. See
-[`Docs/Getting_Started.md`](Docs/Getting_Started.md#7-what-gets-seeded-and-why-the-order-matters)
-for exactly what gets created and why the order matters.
+[`Docs/Getting_Started.md`](Docs/Getting_Started.md#3-what-gets-seeded-and-why-the-order-matters)
+for exactly what gets created and why the order matters. Build the indexes first:
 
 ```powershell
+npm run db:indexes
 npm run seed
 ```
 
@@ -174,8 +121,8 @@ npm start
 - build: Prettier format, then `tsc` emit to dist/ and resolve path aliases with `tsc-alias`
 - start: node dist/index.js
 - worker:start: node dist/worker.js
-- start:all / dev:all: Run app + worker together via PM2 (dev: `ecosystem.dev.config.js`, runs
-  `src/*.ts` via ts-node with file watching; prod: `ecosystem.prod.config.js`, runs the compiled
+- start:all / dev:all: Run app + worker together via pm2, a dev dependency (dev: `ecosystem.dev.config.js`, runs
+  `src/*.ts` with tsx and restarts on changes under `src/`; prod: `ecosystem.prod.config.js`, runs the compiled
   `dist/*.js` — `start:all` rebuilds first via a `prestart:all` hook)
 - lint / lint:fix: ESLint with TypeScript + Prettier
 - format: Prettier write across the repo (markdown and YAML are excluded in `.prettierignore`)
@@ -187,6 +134,10 @@ npm start
   and TLS in front of the app (`docker-compose.standalone.yml` added on top)
 
 ## How it works
+
+The full picture (layers, both processes, a request end to end, errors, deployment) is in
+[`Docs/architecture/application-architecture.md`](Docs/architecture/application-architecture.md). This section is the
+short version.
 
 ### Entry point and startup flow
 
@@ -261,79 +212,40 @@ Located in src/app/core/config:
 
 ## Docker
 
-The Dockerfile is multi-stage (development, build, production) and uses dumb-init.
-`docker-compose.yml` at the repo root runs the full local stack — app, a separate BullMQ **worker**
-container, MongoDB (with a one-shot job that initiates its `rs0` replica set and creates the app's
-database user), Redis, and one-shot jobs that build the indexes and seed the database before the
-app/worker containers start. The `app` and `worker` containers are built from the exact same image
-(only `app` declares a `build:` section; `worker`, `db-indexes` and `seed` just reference the
-resulting tag) and differ only in their `command` — `worker` has no HTTP server, so it has no port
-mapping and its healthcheck is disabled. Container names and the shared image tag are derived from
-the `APP_NAME` variable in `.env` (copied from `.env.example`).
+The Dockerfile is multi-stage (development, build, production) and uses dumb-init. One image runs the API, the BullMQ
+worker and the one-off jobs. Two compose files run it:
 
-MongoDB and Redis run with authentication on: the app logs in to each as a least-privilege user
-(`MONGODB_USERNAME` and `REDIS_SERVER_USERNAME` in `.env.production`). The admin credentials, the
-MongoDB keyfile and the Redis users are files in `./secrets`, created from the committed
-`*.example` templates; only the database containers mount them, read-only, and they never enter
-the image. Both databases are published on `127.0.0.1` only (27017 and 6379), for database tools
-on the host. See
-[`Docs/Getting_Started.md`](Docs/Getting_Started.md#2-option-a--full-stack-via-docker-compose-fastest-path)
-for the step-by-step (env files to copy, secrets to create, how to confirm seeding succeeded).
+- `docker-compose.yml` (`npm run docker:deploy`): the full stack on one machine — the app, the worker, MongoDB as a
+  replica set and Redis, both with authentication on, and one-off jobs that initiate the replica set, build the indexes
+  and seed the database before the app starts.
+- `docker-compose.standalone.yml` (`npm run docker:deploy:standalone`), an overlay on it for a production host: nginx
+  in front, with HTTPS on 443, HTTP redirected to it and WebSocket upgrades for Socket.IO; the app's own port is no
+  longer published.
+
+To run it as one of several services on a shared platform, add its containers to that platform's own compose file,
+which also runs the gateway, MongoDB and Redis.
+
+The env files, the database secrets, the certificates, the platform example and every step:
+[`Docs/guides/Deployment_Guide.md`](Docs/guides/Deployment_Guide.md#5-docker).
 
 ```powershell
-cp .env.example .env
-cp .env.example .env.production   # then fill in the secrets and the app's database users
-# create ./secrets from its *.example templates, and the MongoDB keyfile (see Docs/Getting_Started.md)
-npm run docker:deploy              # docker compose up -d --build
-```
-
-For a production host, `docker-compose.standalone.yml` puts nginx in front of the app: HTTPS on
-port 443 with the certificate in `nginx/certs/`, HTTP redirected to it, and WebSocket upgrades for
-Socket.IO. The app's port 3000 is no longer published, and the app trusts that one proxy hop
-(`TRUST_PROXY=1`). See
-[`Docs/Getting_Started.md`](Docs/Getting_Started.md#6-standalone-production-stack-nginx-and-tls).
-
-```powershell
-npm run docker:deploy:standalone   # docker compose -f docker-compose.yml -f docker-compose.standalone.yml up -d --build
-```
-
-Important notes
-
-- Healthcheck probes `http://localhost:${NODE_PORT}/api/v1/health/live` (port 3000 by default).
-  If you change `NODE_PORT`, change the compose port mapping and the Dockerfile's `EXPOSE` to match
-- Outside Compose, the app expects MongoDB and Redis reachable at whatever `MONGODB_URI` /
-  `REDIS_SERVER_URL` point to — supply those to target external services instead
-- Hand-filling `.env.production` as shown above is fine for local/quick Compose testing only —
-  the file is gitignored. For a real deployment, don't keep secrets in a plaintext env file on
-  the host at all; generate and inject them properly instead — see
-  [`Docs/Getting_Started.md`](Docs/Getting_Started.md#4-generating-jwt-rs256-keys) for the
-  local-vs-production breakdown (key generation, storing in a secret manager, and injecting into
-  the container)
-
-The image alone (bring your own MongoDB/Redis):
-
-```powershell
-docker build -t infinite-node-app .
-docker run --rm -p 3000:3000 -e NODE_ENV=production -e NODE_PORT=3000 `
-	--add-host=host.docker.internal:host-gateway infinite-node-app
+npm run docker:deploy                # docker compose up -d --build
+npm run docker:deploy:standalone     # docker compose -f docker-compose.yml -f docker-compose.standalone.yml up -d --build
 ```
 
 ## PM2
 
-Run app + worker together via PM2. In development this runs TypeScript sources directly
-(ts-node + file watching); in production it runs the compiled `dist/` output:
+pm2 runs the API and the worker together. It is a dev dependency: `npm ci` installs it, and its CLI runs as
+`npx pm2 …`. In development it runs the TypeScript sources with tsx and restarts a process when a file under `src/`
+changes; in production it runs the compiled `dist/` output:
 
 ```powershell
-npm i -g pm2
-
-# Development — src/*.ts via ts-node, file watching enabled
-npm run dev:all
-# equivalent to: pm2 start ecosystem.dev.config.js
-
-# Production — builds dist/ first, then runs it via plain node
-npm run start:all
-# equivalent to: npm run build && pm2 start ecosystem.prod.config.js
+npm run dev:all     # pm2 start ecosystem.dev.config.js
+npm run start:all   # npm run build, then pm2 start ecosystem.prod.config.js
 ```
+
+What each ecosystem file sets, and running `start:all` on a server:
+[Deployment guide, section 4](Docs/guides/Deployment_Guide.md#4-local-on-your-machine).
 
 ## Testing
 
@@ -355,7 +267,9 @@ and transaction specs), which need a real MongoDB at `MONGODB_TEST_URI` (default
 - A generic 500/503 from any endpoint: infrastructure error details are never returned to the client — check the server log for the full error
 - Health check failing in Docker: the image's healthcheck calls `/api/v1/health/live` on `NODE_PORT` (default 3000); check that `API_URL_PREFIX` is still `/api/v1/`
 - Logs not created: Confirm write permissions to ./logs in container/host
-- More seeding-specific issues: see [`Docs/Getting_Started.md`](Docs/Getting_Started.md#9-troubleshooting)
+- More seeding-specific issues: see [`Docs/Getting_Started.md`](Docs/Getting_Started.md#5-troubleshooting)
+- Deployment issues (MongoDB, Redis, Docker, nginx, pm2): see
+  [`Docs/guides/Deployment_Guide.md`](Docs/guides/Deployment_Guide.md#7-troubleshooting)
 
 ## Extending
 

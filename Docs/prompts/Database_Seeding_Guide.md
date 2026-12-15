@@ -1,7 +1,8 @@
 # Database seeding
 
 How the seeders run and what they seed. This guide sets no rules. The rules for writing a seeder are §16
-(`Docs/rules/seeding.md`), and its checklist is §16.4. For setting up a local environment, see
+(`Docs/rules/seeding.md`), and its checklist is §16.4. For running the app and the seeders (locally, under pm2 or in
+Docker), see [`../guides/Deployment_Guide.md`](../guides/Deployment_Guide.md); for what a first run seeds, see
 [`../Getting_Started.md`](../Getting_Started.md).
 
 ## Files
