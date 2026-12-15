@@ -128,3 +128,58 @@ export const deleteUserValidator = (): Schema => {
     },
   };
 };
+
+/**
+ * Validate a request to change the caller's own password: the current password, and the new one, which follows the
+ * signup password's rules.
+ *
+ * @returns {Schema} The express-validator schema.
+ */
+export const passwordChangeValidator = (): Schema => {
+  return {
+    current_password: {
+      notEmpty: true,
+      isString: true,
+      errorMessage: 'The current password is required',
+    },
+    new_password: {
+      notEmpty: true,
+      isString: true,
+      errorMessage: 'The new password is required',
+    },
+  };
+};
+
+/**
+ * Validate a request to change the caller's own email: the new address, and the current password.
+ *
+ * @returns {Schema} The express-validator schema.
+ */
+export const emailChangeValidator = (): Schema => {
+  return {
+    email: {
+      isEmail: true,
+      errorMessage: 'A valid email is required',
+    },
+    current_password: {
+      notEmpty: true,
+      isString: true,
+      errorMessage: 'The current password is required',
+    },
+  };
+};
+
+/**
+ * Validate a request to confirm an email change: the code sent to the new address.
+ *
+ * @returns {Schema} The express-validator schema.
+ */
+export const verifyEmailChangeValidator = (): Schema => {
+  return {
+    code: {
+      notEmpty: true,
+      isString: true,
+      errorMessage: 'The code is required',
+    },
+  };
+};

@@ -2,8 +2,6 @@
  * Copyright - 2025 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import crypto from 'crypto';
-
 import type { User } from '@/domain/user/models/user';
 import type { UserService } from '@/domain/user/service/user.service';
 import { BaseDomainService } from '@/domain/base/service/base.domain.service';
@@ -12,6 +10,8 @@ import { normalizeEmail } from '@/domain/base/normalize-email';
 import { NewEmailVerificationCode, type EmailVerificationCode } from '@/domain/auth/models/email-verification-code';
 import type { IEmailVerificationCodeRepository } from '@/application/interfaces/repositories/auth/email-verification-code.repository.interface';
 import type { TransactionOptions } from '@/application/interfaces/infrastructure/database-mapper.interface';
+
+import { generateCode, hashCode } from './verification-code';
 
 const VERIFICATION_CODE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -34,25 +34,6 @@ export class SignupService extends BaseDomainService {
     super();
     this.userService = userService;
     this.emailVerificationCodeRepository = emailVerificationCodeRepository;
-  }
-
-  /**
-   * Hash a verification code string using SHA-256 — only the hash is ever persisted.
-   *
-   * @param {string} code - The raw verification code string to hash.
-   * @returns {string} The hex-encoded SHA-256 digest.
-   */
-  private hashCode(code: string): string {
-    return crypto.createHash('sha256').update(code).digest('hex');
-  }
-
-  /**
-   * Generate a cryptographically random verification code.
-   *
-   * @returns {string} A random hex-encoded token.
-   */
-  private generateCode(): string {
-    return crypto.randomBytes(32).toString('hex');
   }
 
   /**
@@ -86,8 +67,8 @@ export class SignupService extends BaseDomainService {
   }
 
   /**
-   * Generate and persist a fresh email verification code, invalidating any existing pending
-   * codes for the same email first.
+   * Generate and persist a fresh signup verification code, invalidating any existing pending
+   * codes for the same email first, whatever their purpose (a pending email change to this address then fails).
    *
    * @param {string} userId - The id of the user the code belongs to.
    * @param {string} email - The email address to verify.
@@ -108,12 +89,13 @@ export class SignupService extends BaseDomainService {
       const address = normalizeEmail(email);
       await this.invalidatePendingCodes(address, transactionOptions);
 
-      const rawCode = this.generateCode();
+      const rawCode = generateCode();
       const newCode = new NewEmailVerificationCode({
         user_id: userId,
         email: address,
-        code: this.hashCode(rawCode),
+        code: hashCode(rawCode),
         status: 'pending',
+        purpose: 'signup',
         valid_till: new Date(Date.now() + VERIFICATION_CODE_TTL_MS),
       });
 
@@ -129,7 +111,8 @@ export class SignupService extends BaseDomainService {
    * @param {string} code - The raw verification code presented by the user.
    * @param {TransactionOptions | undefined} transactionOptions - Transaction options for database operations.
    * @returns {Promise<void>}
-   * @throws {DomainServiceError} NOT_FOUND if the user does not exist, or no matching pending code is found.
+   * @throws {DomainServiceError} NOT_FOUND if the user does not exist, or no matching pending signup code is found
+   * (a code issued for an email change doesn't count).
    * @throws {DomainServiceError} VALIDATION_ERROR if the matching code has expired.
    * @throws {DomainServiceError} CONFLICT if the code or the user changed concurrently (e.g. a concurrent verification).
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
@@ -144,7 +127,8 @@ export class SignupService extends BaseDomainService {
       }
 
       const record = await this.emailVerificationCodeRepository.findOne(
-        { email: address, code: this.hashCode(code), status: 'pending' },
+        // Only a signup code: a code issued for an email change can't verify a signup.
+        { email: address, code: hashCode(code), status: 'pending', purpose: 'signup' },
         {},
         transactionOptions,
       );
@@ -176,7 +160,7 @@ export class SignupService extends BaseDomainService {
         user.activate();
         // Pass only the changed field — UserService.update() re-hashes `password` whenever it's
         // present in the payload, and `user.password` here already holds the stored hash.
-        await this.userService.update(user.id, { status: user.status }, transactionOptions);
+        await this.userService.update(user.id, { status: user.status }, undefined, transactionOptions);
       }
     });
   }
@@ -190,7 +174,7 @@ export class SignupService extends BaseDomainService {
    * @param {string} email - User email.
    * @param {TransactionOptions | undefined} transactionOptions - Transaction options for database operations.
    * @returns {Promise<{ userId: string; rawCode: string }>} The user's id and the raw (unhashed) code.
-   * @throws {DomainServiceError} NOT_FOUND if the user does not exist, or no pending verification code exists for the email.
+   * @throws {DomainServiceError} NOT_FOUND if the user does not exist, or no pending signup code exists for the email.
    * @throws {DomainServiceError} INVALID_OPERATION if the user's email is already verified.
    * @throws {DomainServiceError} ALREADY_EXISTS if a concurrent resend issued a new pending code first.
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
@@ -212,7 +196,7 @@ export class SignupService extends BaseDomainService {
       }
 
       const existingCode = await this.emailVerificationCodeRepository.findOne(
-        { email: address, status: 'pending' },
+        { email: address, status: 'pending', purpose: 'signup' },
         {},
         transactionOptions,
       );

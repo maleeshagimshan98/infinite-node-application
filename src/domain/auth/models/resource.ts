@@ -2,7 +2,7 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { DomainEntity } from '../../base/DomainEntity';
+import { DomainEntity } from '../../base/base.domain-entity';
 
 /** The RBAC resource a role needs a permission on to manage resources through the API. */
 export const RESOURCE_RESOURCE_NAME = 'resources';

@@ -2,11 +2,14 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { DomainEntity } from '../../base/DomainEntity';
-import { DomainEntityError } from '../../base/DomainEntityError';
+import { DomainEntity } from '../../base/base.domain-entity';
+import { DomainEntityError } from '../../base/domain-entity.error';
 import { normalizeEmail } from '../../base/normalize-email';
 
 type EmailVerificationCodeStatus = 'pending' | 'verified' | 'expired';
+
+/** What a code verifies: a new account's email at signup, or the new address of an email change. */
+export type EmailVerificationCodePurpose = 'signup' | 'email_change';
 
 export interface INewEmailVerificationCode {
   id?: string;
@@ -16,6 +19,8 @@ export interface INewEmailVerificationCode {
   email: string;
   code: string;
   status: EmailVerificationCodeStatus;
+  /** Each flow accepts only its own codes, so a code issued for one can't complete the other. */
+  purpose: EmailVerificationCodePurpose;
   valid_till: Date;
   verified_at?: Date;
 }
@@ -32,6 +37,7 @@ export class NewEmailVerificationCode extends DomainEntity {
   protected _email: string;
   protected _code: string;
   protected _status: EmailVerificationCodeStatus;
+  protected _purpose: EmailVerificationCodePurpose;
   protected _valid_till: Date;
   protected _verified_at?: Date;
 
@@ -47,6 +53,7 @@ export class NewEmailVerificationCode extends DomainEntity {
     this._email = normalizeEmail(data.email);
     this._code = data.code;
     this._status = data.status;
+    this._purpose = data.purpose;
     this._valid_till = data.valid_till;
     if (data.verified_at) {
       this._verified_at = data.verified_at;
@@ -79,6 +86,10 @@ export class NewEmailVerificationCode extends DomainEntity {
 
   get status(): EmailVerificationCodeStatus {
     return this._status;
+  }
+
+  get purpose(): EmailVerificationCodePurpose {
+    return this._purpose;
   }
 
   get valid_till(): Date {

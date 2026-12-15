@@ -2,8 +2,8 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { DomainEntity } from '../../base/DomainEntity';
-import { DomainEntityError } from '../../base/DomainEntityError';
+import { DomainEntity } from '../../base/base.domain-entity';
+import { DomainEntityError } from '../../base/domain-entity.error';
 
 import type { Resource } from './resource';
 

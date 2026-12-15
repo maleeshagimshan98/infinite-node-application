@@ -105,3 +105,21 @@ describe('User.getPermissionScope', () => {
     expect(userWith().getPermissionScope('users', 'read')).toEqual({ all: false, own: false, ids: [] });
   });
 });
+
+describe('User.owner', () => {
+  it('is the user itself', () => {
+    const user = userWith();
+
+    expect(user.owner()).toBe(user);
+  });
+});
+
+describe('User.isOwner', () => {
+  it('is true for a user with the same id', () => {
+    expect(userWith().isOwner(new User({ ...fields, id: 'user-1', version: 3 }))).toBe(true);
+  });
+
+  it('is false for another user', () => {
+    expect(userWith().isOwner(new User({ ...fields, id: 'user-2', version: 0 }))).toBe(false);
+  });
+});

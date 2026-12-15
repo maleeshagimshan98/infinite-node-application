@@ -2,14 +2,16 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { DomainEntityError } from './DomainEntityError';
+import { DomainEntityError } from './domain-entity.error';
+
+import type { IDomainEntity } from './domain-entity.interface';
 
 /**
  * Base class for all domain entities
  * Provides automatic JSON serialization by reading getters
  * and mapping them to clean property names without underscores
  */
-export abstract class DomainEntity {
+export abstract class DomainEntity implements IDomainEntity {
   /**
    * Check an entity's version: the number of times it has been updated, which the repository uses to reject an
    * update made from a stale read. Only the repository advances it, so no entity has a setter for it.

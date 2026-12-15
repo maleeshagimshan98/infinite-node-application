@@ -5,7 +5,7 @@
 import { Types } from 'mongoose';
 
 import { NewNotification, Notification } from '@/domain/app/notification/models/notification';
-import { DomainEntityError } from '@/domain/base/DomainEntityError';
+import { DomainEntityError } from '@/domain/base/domain-entity.error';
 
 import { PersistanceError } from '../../../errors/persistance.error';
 import { NotificationMapper } from './notification.mapper';

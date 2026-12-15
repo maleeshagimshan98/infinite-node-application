@@ -6,6 +6,11 @@ import type { RoleService } from '@/domain/auth/service/role.service';
 import type { UserService } from '@/domain/user/service/user.service';
 import type { INewUser } from '@/domain/user/models/user';
 
+import { ADMINISTRATOR_ROLE_NAME } from './role.seeder';
+
+// Seeded with the Administrator role, so a fresh database has a user who can manage roles, resources and users.
+const ADMIN_EMAIL = 'admin@example.com';
+
 /**
  * Seeds the database with sample users using SignupApplicationService.
  *
@@ -35,8 +40,21 @@ export async function seedUsers(): Promise<boolean> {
       return false;
     }
 
+    const administratorRole = await roleService.getByName(ADMINISTRATOR_ROLE_NAME);
+    if (!administratorRole) {
+      console.log(`   ⚠️  No ${ADMINISTRATOR_ROLE_NAME} role found. Please seed roles first.`);
+      return false;
+    }
+
     // Define users to seed
     const usersToSeed: INewUser[] = [
+      {
+        email: ADMIN_EMAIL,
+        password: 'password123',
+        status: 'pending_verification',
+        ug_id: defaultGroup.id,
+        role_id: defaultRole.id,
+      },
       {
         email: 'john@example.com',
         password: 'password123',
@@ -71,8 +89,13 @@ export async function seedUsers(): Promise<boolean> {
         return;
       }
 
-      // sendEmail: false — seeded addresses (john/jane/bob@example.com) aren't real inboxes.
+      // sendEmail: false — seeded addresses (admin/john/jane/bob@example.com) aren't real inboxes.
       const result = await signupApplicationService.register(userData, false);
+      if (userData.email === ADMIN_EMAIL) {
+        // Signup always gives the default role; the admin then gets the Administrator role. Login accepts a
+        // pending_verification user, so the admin needs no email verification.
+        await userService.update(result.id, { role_id: administratorRole.id });
+      }
       createdUsers.push({
         email: userData.email,
         id: result.id,

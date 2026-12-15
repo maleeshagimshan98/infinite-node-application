@@ -8,6 +8,7 @@ import { AccountRecoveryService } from '@/domain/auth/service/account-recovery.s
 import { LoginService } from '@/domain/auth/service/login.service';
 import { LoginRecord } from '@/domain/auth/models/login-record';
 import { UserService } from '@/domain/user/service/user.service';
+import { UserReadGuard } from '@/domain/app/rbac-policy/user/user-read.guard';
 import { User } from '@/domain/user/models/user';
 import { NewPasswordResetCode, PasswordResetCode } from '@/domain/auth/models/password-reset-code';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
@@ -91,7 +92,7 @@ describe('AccountRecoveryApplicationService', () => {
       logDebug: jest.fn(),
       logWarn: jest.fn(),
     };
-    userService = new UserService(mockRepository(), mockRepository(), mockRepository());
+    userService = new UserService(mockRepository(), mockRepository(), mockRepository(), new UserReadGuard());
     passwordResetCodeRepository = mockRepository();
     const loginService = new LoginService(mockRepository(), mockRepository());
     const cache: jest.Mocked<ICache> = {

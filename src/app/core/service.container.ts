@@ -65,6 +65,7 @@ export const registerService = (name: string, type: string, service: unknown): v
  * - user.service.ts → exports UserService → registered as 'userService'
  * - user.repository.ts → exports UserRepository → registered as 'userRepository'
  * - user.controller.ts → exports UserController → registered as 'userController'
+ * - user-read.guard.ts → exports UserReadGuard → registered as 'userReadGuard'
  *
  * @returns {void}
  */
@@ -79,6 +80,8 @@ export const autoRegisterApplicationComponents = (): void => {
       `${baseDir}/application/services/**/*.service.{ts,js}`,
       // Domain services
       `${baseDir}/domain/**/service/*.service.{ts,js}`,
+      // RBAC guards
+      `${baseDir}/domain/app/rbac-policy/**/*.guard.{ts,js}`,
       // Repositories
       `${baseDir}/infrastructure/persistance/database/repositories/**/*.repository.{ts,js}`,
       // HTTP Controllers
@@ -117,6 +120,8 @@ export const autoRegisterWorkerComponents = (): void => {
       `${baseDir}/application/services/**/*.service.{ts,js}`,
       // Domain services
       `${baseDir}/domain/**/service/*.service.{ts,js}`,
+      // RBAC guards (UserService injects one)
+      `${baseDir}/domain/app/rbac-policy/**/*.guard.{ts,js}`,
       // Repositories
       `${baseDir}/infrastructure/persistance/database/repositories/**/*.repository.{ts,js}`,
       // Background workers

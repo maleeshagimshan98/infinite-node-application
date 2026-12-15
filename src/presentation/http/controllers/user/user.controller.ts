@@ -5,9 +5,9 @@
 import { matchedData } from 'express-validator';
 
 import ApiResponseUtils from '@/app/core/utils/api-response/api-response-utils';
+import type { AuthenticatedRequest } from '@/app/core/utils/request/authenticated-request';
 import type { UserService } from '@/domain/user/service/user.service';
 import type { UserApplicationService } from '@/application/services/user/user.application.service';
-import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 import type { User, INewUser } from '@/domain/user/models/user';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
 
@@ -18,8 +18,8 @@ import type { Request, Response } from 'express';
 export class UserController extends BaseController {
   constructor(
     private userService: UserService,
-    private userApplicationService: UserApplicationService, // update() and delete() end sessions, in a transaction
-    private userRepository: IUserRepository,
+    // update(), delete() and the password change end sessions, and the email change sends a code, in a transaction
+    private userApplicationService: UserApplicationService,
     logger: ILogger,
   ) {
     super(logger);
@@ -69,7 +69,7 @@ export class UserController extends BaseController {
   }
 
   /**
-   * Get a paginated list of users.
+   * Get a paginated list of every user. The route accepts `ALL` only.
    *
    * @param {Request} req - The incoming request object.
    * @param {Response} res - The response object.
@@ -77,7 +77,7 @@ export class UserController extends BaseController {
    */
   async getAll(req: Request, res: Response): Promise<Response> {
     const response = await this.catchExceptionsWrapper(async () => {
-      const totalCount = await this.userRepository.count({});
+      const totalCount = await this.userService.count();
       const paginator = this.getPaginator(req, totalCount);
       const items = await this.userService.getAll(paginator.getResultsPerPage(), paginator.getOffset());
 
@@ -94,15 +94,15 @@ export class UserController extends BaseController {
 
   /**
    * Get a user by its id. The response carries the user's `ETag`, which a later update or delete can send back in
-   * `If-Match`.
+   * `If-Match`. A user the caller can't reach answers 403.
    *
-   * @param {Request} req - The incoming request object.
+   * @param {AuthenticatedRequest} req - The incoming request object.
    * @param {Response} res - The response object.
    * @returns {Promise<Response>}
    */
-  async getById(req: Request, res: Response): Promise<Response> {
+  async getById(req: AuthenticatedRequest, res: Response): Promise<Response> {
     const response = await this.catchExceptionsWrapper(async () => {
-      const result = await this.userService.getById(this.getStringParam(req, 'id'));
+      const result = await this.userService.getById(this.getStringParam(req, 'id'), req.user!);
 
       const safeUser = this.toSafeUser(result);
       return ApiResponseUtils.apiOkResponse(
@@ -121,18 +121,20 @@ export class UserController extends BaseController {
    * Update a user by its id. The request carries the version of the user the client read, as `version` in the body or
    * as the `ETag` in `If-Match`: a stale version is answered with 409 (CONFLICT), or 412 when it came in
    * `If-Match`, and nothing changes. The response carries the new version and `ETag`. A new password, or a status
-   * other than `active`, ends every session of the user, including the one that made this request.
+   * other than `active`, ends every session of the user. The caller's own password and email change through their
+   * own routes instead (400 here).
    *
-   * @param {Request} req - The incoming request object.
+   * @param {AuthenticatedRequest} req - The incoming request object.
    * @param {Response} res - The response object.
    * @returns {Promise<Response>}
    */
-  async update(req: Request, res: Response): Promise<Response> {
+  async update(req: AuthenticatedRequest, res: Response): Promise<Response> {
     const response = await this.catchExceptionsWrapper(async () => {
       const id = this.getStringParam(req, 'id');
       const data = matchedData<Partial<INewUser>>(req);
+      const caller = req.user!;
       const result = await this.withExpectedVersion(req, data.version, (version) =>
-        this.userApplicationService.update(id, { ...data, version }),
+        this.userApplicationService.update(id, { ...data, version }, caller),
       );
 
       const safeUser = this.toSafeUser(result);
@@ -153,19 +155,99 @@ export class UserController extends BaseController {
    * `If-Match` or as `?version=`: a stale version is answered with 409 (CONFLICT), or 412 when it came in
    * `If-Match`, and nothing is deleted. Deleting a user ends every session of the user.
    *
-   * @param {Request} req - The incoming request object.
+   * @param {AuthenticatedRequest} req - The incoming request object.
    * @param {Response} res - The response object.
    * @returns {Promise<Response>}
    */
-  async delete(req: Request, res: Response): Promise<Response> {
+  async delete(req: AuthenticatedRequest, res: Response): Promise<Response> {
     const response = await this.catchExceptionsWrapper(async () => {
       const id = this.getStringParam(req, 'id');
       const query = matchedData<{ version?: number }>(req, { locations: ['query'] });
+      const caller = req.user!;
       const result = await this.withExpectedVersion(req, query.version, (version) =>
-        this.userApplicationService.delete(id, version),
+        this.userApplicationService.delete(id, version, caller),
       );
 
       return ApiResponseUtils.apiOkResponse(200, false, null, 'User deleted successfully', this.toSafeUser(result));
+    });
+    return ApiResponseUtils.createResponse(response, res);
+  }
+
+  /**
+   * Change the caller's own password, after checking their current one. Every session of the user ends, this one
+   * included, so the client signs in again with the new password. Another user's id answers 403, whatever the
+   * caller's role grants.
+   *
+   * @param {AuthenticatedRequest} req - The incoming request object.
+   * @param {Response} res - The response object.
+   * @returns {Promise<Response>}
+   */
+  async changePassword(req: AuthenticatedRequest, res: Response): Promise<Response> {
+    const response = await this.catchExceptionsWrapper(async () => {
+      const id = this.getStringParam(req, 'id');
+      const body = matchedData<{ current_password: string; new_password: string }>(req);
+      const result = await this.userApplicationService.changePassword(
+        id,
+        body.current_password,
+        body.new_password,
+        req.user!,
+      );
+
+      // Only the id: a body keeps the 200 (and its message) from becoming a 204, without returning the user.
+      return ApiResponseUtils.apiOkResponse(200, false, null, 'Password change successful', { id: result.id });
+    });
+    return ApiResponseUtils.createResponse(response, res);
+  }
+
+  /**
+   * Request a change of the caller's own email: checks the current password and emails a code to the new address.
+   * The account keeps its email until the code is confirmed. Another user's id answers 403, whatever the caller's
+   * role grants.
+   *
+   * @param {AuthenticatedRequest} req - The incoming request object.
+   * @param {Response} res - The response object.
+   * @returns {Promise<Response>}
+   */
+  async requestEmailChange(req: AuthenticatedRequest, res: Response): Promise<Response> {
+    const response = await this.catchExceptionsWrapper(async () => {
+      const id = this.getStringParam(req, 'id');
+      const body = matchedData<{ email: string; current_password: string }>(req);
+      await this.userApplicationService.requestEmailChange(id, body.email, body.current_password, req.user!);
+
+      return ApiResponseUtils.apiOkResponse(
+        202,
+        false,
+        null,
+        'A code was sent to the new email. Confirm it to change the email.',
+        null,
+      );
+    });
+    return ApiResponseUtils.createResponse(response, res);
+  }
+
+  /**
+   * Confirm a change of the caller's own email with the code sent to the new address. The response carries the user,
+   * with the new email, and its `ETag`.
+   *
+   * @param {AuthenticatedRequest} req - The incoming request object.
+   * @param {Response} res - The response object.
+   * @returns {Promise<Response>}
+   */
+  async confirmEmailChange(req: AuthenticatedRequest, res: Response): Promise<Response> {
+    const response = await this.catchExceptionsWrapper(async () => {
+      const id = this.getStringParam(req, 'id');
+      const body = matchedData<{ code: string }>(req);
+      const result = await this.userApplicationService.confirmEmailChange(id, body.code, req.user!);
+
+      const safeUser = this.toSafeUser(result);
+      return ApiResponseUtils.apiOkResponse(
+        200,
+        false,
+        null,
+        'Email changed successfully',
+        safeUser,
+        this.entityTagHeader(result.version, safeUser),
+      );
     });
     return ApiResponseUtils.createResponse(response, res);
   }

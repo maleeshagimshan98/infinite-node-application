@@ -31,6 +31,7 @@ export class EmailVerificationCodeMapper extends BaseMapper<
       email: data.email,
       code: data.code,
       status: data.status,
+      purpose: data.purpose,
       valid_till: data.valid_till,
       ...(data.verified_at && { verified_at: data.verified_at }),
     });
@@ -55,6 +56,7 @@ export class EmailVerificationCodeMapper extends BaseMapper<
       // conditional so an unrelated filter never picks up an incorrect clause, and so
       // toFilter's undefined-stripping works instead of `new Types.ObjectId(undefined)` throwing.
       ...(data.user_id !== undefined && { user_id: new Types.ObjectId(data.user_id) }),
+      ...(data.purpose !== undefined && { purpose: data.purpose }),
       ...(data.verified_at !== undefined && { verified_at: data.verified_at }),
     };
     return (!data.id ? base : { ...base, _id: new Types.ObjectId(data.id) }) as INewEmailVerificationCodeSchema;

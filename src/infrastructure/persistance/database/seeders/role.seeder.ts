@@ -3,7 +3,11 @@ import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import type { RoleService } from '@/domain/auth/service/role.service';
 import type { ResourceService } from '@/domain/auth/service/resource.service';
 import { PermissionContextType } from '@/domain/auth/models/role';
-import type { INewRole } from '@/domain/auth/models/role';
+import type { INewRole, IPermission } from '@/domain/auth/models/role';
+import { USER_RESOURCE_NAME } from '@/domain/user/models/user';
+
+/** The seeded role with every permission; `user.seeder.ts` gives it to the seeded admin. */
+export const ADMINISTRATOR_ROLE_NAME = 'Administrator';
 
 /**
  * Seeds the database with the default roles using RoleService.
@@ -28,9 +32,20 @@ export async function seedRoles(): Promise<boolean> {
       return false;
     }
 
+    // A member reads and updates their own account (their password and email go through their own routes).
+    const ownAccount: IPermission = {
+      read: [{ type: PermissionContextType.OWN }],
+      write: [],
+      update: [{ type: PermissionContextType.OWN }],
+      delete: [],
+    };
+    const memberPermissions = resources
+      .filter((resource) => resource.name === USER_RESOURCE_NAME)
+      .map((resource) => ({ resource_id: resource.id, permission: ownAccount }));
+
     const rolesToSeed: INewRole[] = [
       {
-        name: 'Administrator',
+        name: ADMINISTRATOR_ROLE_NAME,
         description: 'Full access to every resource',
         default: false,
         resource_permissions: resources.map((resource) => ({
@@ -47,7 +62,7 @@ export async function seedRoles(): Promise<boolean> {
         name: 'Member',
         description: 'Default role assigned to newly registered users',
         default: true,
-        resource_permissions: [],
+        resource_permissions: memberPermissions,
       },
     ];
 

@@ -196,6 +196,7 @@ describe('Unique indexes', () => {
         email: 'jane@example.com',
         code: new Types.ObjectId().toString(),
         status,
+        purpose: 'signup',
         valid_till: VALID_TILL,
       });
 

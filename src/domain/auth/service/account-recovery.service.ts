@@ -209,7 +209,7 @@ export class AccountRecoveryService extends BaseDomainService {
       }
 
       // UserService.update() hashes `password` whenever it's present in the payload.
-      await this.userService.update(user.id, { password: newPassword }, transactionOptions);
+      await this.userService.update(user.id, { password: newPassword }, undefined, transactionOptions);
 
       return await this.loginService.revokeAllForUser(user.id, transactionOptions);
     });

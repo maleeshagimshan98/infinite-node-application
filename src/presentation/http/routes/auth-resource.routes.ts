@@ -10,9 +10,11 @@ import {
   deleteResourceValidator,
 } from '@/presentation/http/validators/auth/resource.validator';
 import { container } from '@/app/core/service.container';
+import { RESOURCE_RESOURCE_NAME } from '@/domain/auth/models/resource';
 import type { LoginApplicationService } from '@/application/services/auth/login.application.service';
 import type { AuthenticatedRequest } from '@/app/core/utils/request/authenticated-request';
 
+import { PermissionMiddleware } from '../middleware/PermissionMiddleware';
 import { RequestValidatorMiddleware } from '../middleware/RequestValidatorMiddleware';
 import { UserValidatorMiddleware } from '../middleware/UserValidatorMiddleware';
 
@@ -27,6 +29,7 @@ const loginApplicationServiceProvider = (): LoginApplicationService =>
 router.post(
   '/',
   UserValidatorMiddleware(loginApplicationServiceProvider),
+  PermissionMiddleware(RESOURCE_RESOURCE_NAME, 'write'),
   RequestValidatorMiddleware(newResourceValidator()),
   (req: AuthenticatedRequest, res: Response) => {
     container.resolve<ResourceController>('resourceController').create(req, res);
@@ -36,6 +39,7 @@ router.post(
 router.get(
   '/',
   UserValidatorMiddleware(loginApplicationServiceProvider),
+  PermissionMiddleware(RESOURCE_RESOURCE_NAME, 'read'),
   (req: AuthenticatedRequest, res: Response) => {
     container.resolve<ResourceController>('resourceController').getAll(req, res);
   },
@@ -44,6 +48,7 @@ router.get(
 router.get(
   '/:id',
   UserValidatorMiddleware(loginApplicationServiceProvider),
+  PermissionMiddleware(RESOURCE_RESOURCE_NAME, 'read'),
   (req: AuthenticatedRequest, res: Response) => {
     container.resolve<ResourceController>('resourceController').getById(req, res);
   },
@@ -52,6 +57,7 @@ router.get(
 router.put(
   '/:id',
   UserValidatorMiddleware(loginApplicationServiceProvider),
+  PermissionMiddleware(RESOURCE_RESOURCE_NAME, 'update'),
   RequestValidatorMiddleware(updateResourceValidator()),
   (req: AuthenticatedRequest, res: Response) => {
     container.resolve<ResourceController>('resourceController').update(req, res);
@@ -61,6 +67,7 @@ router.put(
 router.delete(
   '/:id',
   UserValidatorMiddleware(loginApplicationServiceProvider),
+  PermissionMiddleware(RESOURCE_RESOURCE_NAME, 'delete'),
   RequestValidatorMiddleware(deleteResourceValidator()),
   (req: AuthenticatedRequest, res: Response) => {
     container.resolve<ResourceController>('resourceController').delete(req, res);

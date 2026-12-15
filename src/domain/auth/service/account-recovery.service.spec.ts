@@ -6,6 +6,7 @@ import crypto from 'crypto';
 
 import { User } from '@/domain/user/models/user';
 import { UserService } from '@/domain/user/service/user.service';
+import { UserReadGuard } from '@/domain/app/rbac-policy/user/user-read.guard';
 import { PasswordResetCode, type NewPasswordResetCode } from '@/domain/auth/models/password-reset-code';
 import { LoginRecord, type NewLoginRecord } from '@/domain/auth/models/login-record';
 import { LoginService } from '@/domain/auth/service/login.service';
@@ -55,7 +56,7 @@ describe('AccountRecoveryService reset codes', () => {
   let service: AccountRecoveryService;
 
   beforeEach(() => {
-    userService = new UserService(mockRepository(), mockRepository(), mockRepository());
+    userService = new UserService(mockRepository(), mockRepository(), mockRepository(), new UserReadGuard());
     jest.spyOn(userService, 'getByEmail').mockResolvedValue(
       new User({
         id: USER_ID,

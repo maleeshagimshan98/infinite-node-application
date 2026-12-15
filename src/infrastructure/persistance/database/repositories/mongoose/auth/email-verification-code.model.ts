@@ -4,6 +4,8 @@
 
 import { Schema, model } from 'mongoose';
 
+import type { EmailVerificationCodePurpose } from '@/domain/auth/models/email-verification-code';
+
 import type { Types } from 'mongoose';
 
 type EmailVerificationCodeStatus = 'pending' | 'verified' | 'expired';
@@ -16,6 +18,7 @@ export interface INewEmailVerificationCodeSchema {
   email: string;
   code: string;
   status: EmailVerificationCodeStatus;
+  purpose: EmailVerificationCodePurpose;
   valid_till: Date;
   verified_at?: Date;
 }
@@ -27,13 +30,14 @@ export const EmailVerificationCodeSchema = new Schema<INewEmailVerificationCodeS
     email: { type: String, required: true, lowercase: true, trim: true },
     code: { type: String, required: true },
     status: { type: String, enum: ['pending', 'verified', 'expired'], required: true },
+    purpose: { type: String, enum: ['signup', 'email_change'], required: true },
     valid_till: { type: Date, required: true },
     verified_at: { type: Date },
   },
   { timestamps: true },
 );
 
-// At most one pending code per email: issuing a new code expires the pending one first.
+// At most one pending code per email, whatever its purpose: issuing a new code expires the pending one first.
 EmailVerificationCodeSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { status: 'pending' } });
 
 export const EmailVerificationCodeModel = model<INewEmailVerificationCodeSchema>(

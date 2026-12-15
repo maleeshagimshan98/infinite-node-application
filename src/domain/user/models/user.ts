@@ -4,9 +4,10 @@
 
 import { PermissionContextType } from '@/domain/auth/models/role';
 import type { GrantContextType, IPermissionScope, PermissionAction, Role } from '@/domain/auth/models/role';
+import type { IAccessGuardedEntity } from '@/domain/base/access-guarded-entity.interface';
 
-import { DomainEntity } from '../../base/DomainEntity';
-import { DomainEntityError } from '../../base/DomainEntityError';
+import { DomainEntity } from '../../base/base.domain-entity';
+import { DomainEntityError } from '../../base/domain-entity.error';
 import { normalizeEmail } from '../../base/normalize-email';
 
 /** The RBAC resource a role needs a permission on to manage users through the API. */
@@ -198,7 +199,7 @@ export class NewUser extends DomainEntity {
   }
 }
 
-export class User extends NewUser {
+export class User extends NewUser implements IAccessGuardedEntity {
   protected _id: string;
   protected _version: number;
 
@@ -219,6 +220,26 @@ export class User extends NewUser {
   }
 
   // All other getters and setters are inherited from NewUser
+
+  /**
+   * Get the user who owns this user record: the user themself. A method, not a getter: `toJSON()` serializes every
+   * getter, so a getter returning `this` would recurse forever.
+   *
+   * @returns {User} This user.
+   */
+  owner(): User {
+    return this;
+  }
+
+  /**
+   * Check whether a user owns this user record, which is true only for the user themself.
+   *
+   * @param {User} user - The user to check.
+   * @returns {boolean} True when `user` is this user.
+   */
+  isOwner(user: User): boolean {
+    return user.id === this._id;
+  }
 
   /**
    * Activate a pending-verification user account.
