@@ -12,6 +12,7 @@ import { UserService } from '@/domain/user/service/user.service';
 import { User } from '@/domain/user/models/user';
 import type { IUser } from '@/domain/user/models/user';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
+import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
 import type {
   IBaseRepository,
   IVersionedEntity,
@@ -25,7 +26,15 @@ import { LoginApplicationService } from './login.application.service';
 
 const USER_ID = '65f1a2b3c4d5e6f708192a3b';
 const RECORD_ID = '65f1a2b3c4d5e6f708192a3c';
-const LOGIN_RECORDS_HASH = 'infinite_node_application:login_records';
+// The hash is named after appMetadata.name (APP_NAME), so services sharing one Redis keep separate hashes.
+const LOGIN_RECORDS_HASH = 'test-app:login_records';
+const APP_METADATA: IAppMetadata = {
+  name: 'test-app',
+  version: '1.0.0',
+  url: 'http://localhost:3000',
+  port: '3000',
+  environment: 'test',
+};
 const HOUR_MS = 60 * 60 * 1000;
 const SESSION = 'session-1';
 
@@ -159,7 +168,7 @@ describe('LoginApplicationService', () => {
     userRepository.findById.mockResolvedValue(storedUser());
     loginService = new LoginService(userRepository, loginRecordRepository);
     userService = new UserService(mockRepository(), mockRepository(), mockRepository());
-    service = new LoginApplicationService(databaseMapper, loginService, userService, cache, logger);
+    service = new LoginApplicationService(databaseMapper, loginService, userService, cache, logger, APP_METADATA);
   });
 
   describe('login', () => {

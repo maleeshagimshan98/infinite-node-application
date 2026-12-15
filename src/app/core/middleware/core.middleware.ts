@@ -10,6 +10,7 @@ import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
 import express from 'express';
 
+import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
 import { buildRateLimitStore } from '@/app/core/middleware/rate-limit/rate-limit-store.factory';
 
@@ -22,8 +23,8 @@ import type { AwilixContainer } from 'awilix';
  * Build the factories of the global Express middleware: cookies, session, CORS, helmet, rate limit, morgan, body
  * parsers, content type and request logging.
  *
- * @param {AwilixContainer} container - The DI container the rate limiter and request logger resolve `cache` /
- * `logger` from.
+ * @param {AwilixContainer} container - The DI container the rate limiter and request logger resolve `cache`,
+ * `appMetadata` (whose name prefixes the rate limiter's Redis keys) and `logger` from.
  * @returns {Promise<Record<string, () => RequestHandler>>} A factory per middleware, by name.
  */
 export const coreMiddleware = async (container: AwilixContainer): Promise<Record<string, () => RequestHandler>> => {
@@ -41,7 +42,8 @@ export const coreMiddleware = async (container: AwilixContainer): Promise<Record
     helmet: (): RequestHandler => helmet(),
     rateLimit: (): RequestHandler => {
       const logger = container.resolve<ILogger>('logger');
-      const store = buildRateLimitStore(container, logger);
+      const appMetadata = container.resolve<IAppMetadata>('appMetadata');
+      const store = buildRateLimitStore(container, logger, `${appMetadata.name}:rl:`);
       return rateLimit({
         ...middlewareConfigInstance.rateLimit,
         store,

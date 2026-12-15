@@ -53,6 +53,9 @@ class StubRedisDriver extends RedisDriver {
 const makeContainer = (cacheService: RedisCacheService): AwilixContainer =>
   createContainer().register({ cache: asValue(cacheService) });
 
+// Each service's counters live under its own prefix, so services sharing one Redis don't share counts.
+const KEY_PREFIX = 'test-app:rl:';
+
 describe('buildRateLimitStore', () => {
   let logger: jest.Mocked<ILogger>;
   const MockedMemoryStore = jest.mocked(MemoryStore);
@@ -73,15 +76,17 @@ describe('buildRateLimitStore', () => {
   });
 
   describe('Redis up', () => {
-    it('resolves the client via DI and uses it as the store', () => {
+    it('resolves the client via DI and uses it as the store, under the given key prefix', () => {
       const client: RedisClientType = createClient();
       const sendCommand = jest.spyOn(client, 'sendCommand').mockResolvedValue('OK');
       const container = makeContainer(new RedisCacheService(new StubRedisDriver(client)));
 
-      const store = buildRateLimitStore(container, logger);
+      const store = buildRateLimitStore(container, logger, KEY_PREFIX);
 
       expect(store).toBeInstanceOf(RateLimitFailoverStore);
-      expect(MockedRedisStore).toHaveBeenCalledWith(expect.objectContaining({ sendCommand: expect.any(Function) }));
+      expect(MockedRedisStore).toHaveBeenCalledWith(
+        expect.objectContaining({ sendCommand: expect.any(Function), prefix: KEY_PREFIX }),
+      );
       expect(logger.logWarn).not.toHaveBeenCalled();
 
       // The sendCommand option passed to RedisStore must delegate to the resolved Redis client.
@@ -102,7 +107,7 @@ describe('buildRateLimitStore', () => {
       jest.spyOn(driver, 'client').mockReturnValue(undefined);
       const container = makeContainer(cacheService);
 
-      const store = buildRateLimitStore(container, logger);
+      const store = buildRateLimitStore(container, logger, KEY_PREFIX);
 
       expect(MockedMemoryStore).toHaveBeenCalledTimes(1);
       expect(store).not.toBeInstanceOf(RateLimitFailoverStore);
@@ -116,7 +121,7 @@ describe('buildRateLimitStore', () => {
         }),
       });
 
-      expect(() => buildRateLimitStore(container, logger)).not.toThrow();
+      expect(() => buildRateLimitStore(container, logger, KEY_PREFIX)).not.toThrow();
       expect(MockedMemoryStore).toHaveBeenCalledTimes(1);
       expect(logger.logWarn).toHaveBeenCalledTimes(1);
       expect(logger.logWarn).toHaveBeenCalledWith(expect.stringContaining('using in-memory store'), {

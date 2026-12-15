@@ -24,11 +24,14 @@ import type { AwilixContainer } from 'awilix';
  * to a plain in-memory store and logs a warning, so a missing/broken cache service never
  * prevents the rate limiter — or the app — from starting.
  *
+ * The Redis keys start with `keyPrefix`, so services that share one Redis keep separate counters.
+ *
  * @param {AwilixContainer} container - The Awilix DI container.
  * @param {ILogger} logger - Logger used to report the fallback decision.
+ * @param {string} keyPrefix - The text every Redis key of the store starts with, e.g. `my-service:rl:`.
  * @returns {Store} The store to use for the rate limiter.
  */
-export const buildRateLimitStore = (container: AwilixContainer, logger: ILogger): Store => {
+export const buildRateLimitStore = (container: AwilixContainer, logger: ILogger, keyPrefix: string): Store => {
   try {
     const cacheService = container.resolve<RedisCacheService>('cache');
     const redisClient = cacheService.getDriver().client();
@@ -40,6 +43,7 @@ export const buildRateLimitStore = (container: AwilixContainer, logger: ILogger)
 
     const redisStore = new RedisStore({
       sendCommand: (...args: string[]): Promise<RedisReply> => redisClient.sendCommand<RedisReply>(args),
+      prefix: keyPrefix,
     });
 
     return new RateLimitFailoverStore(redisStore, new MemoryStore(), logger);

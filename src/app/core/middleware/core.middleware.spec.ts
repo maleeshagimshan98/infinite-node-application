@@ -2,12 +2,23 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
+// Only the rateLimit() test uses the factory: it checks which key prefix the middleware hands it.
+jest.mock('./rate-limit/rate-limit-store.factory', () => ({
+  __esModule: true,
+  buildRateLimitStore: jest.fn(),
+}));
+
 import { once } from 'events';
 
-import { createContainer } from 'awilix';
+import { asValue, createContainer } from 'awilix';
 import express from 'express';
+import { MemoryStore } from 'express-rate-limit';
+
+import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
+import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
 
 import { coreMiddleware } from './core.middleware';
+import { buildRateLimitStore } from './rate-limit/rate-limit-store.factory';
 
 import type { Server } from 'http';
 
@@ -166,5 +177,38 @@ describe('coreMiddleware cors()', () => {
       expect(response.headers.get('access-control-allow-methods')).toBe('GET,POST,PUT,DELETE,OPTIONS');
       expect(response.headers.get('access-control-max-age')).toBe('86400');
     });
+  });
+});
+
+describe('coreMiddleware rateLimit()', () => {
+  const APP_METADATA: IAppMetadata = {
+    name: 'test-app',
+    version: '1.0.0',
+    url: 'http://localhost:3000',
+    port: '3000',
+    environment: 'test',
+  };
+
+  it("builds the rate limiter's store under the '{APP_NAME}:rl:' key prefix", async () => {
+    const logger: jest.Mocked<ILogger> = {
+      serviceName: jest.fn(() => 'logger' as const),
+      singleton: jest.fn(() => true as const),
+      deferred: jest.fn(() => false as const),
+      getDriver: jest.fn(),
+      logInfo: jest.fn(),
+      logError: jest.fn(),
+      logDebug: jest.fn(),
+      logWarn: jest.fn(),
+    };
+    const container = createContainer().register({ logger: asValue(logger), appMetadata: asValue(APP_METADATA) });
+    jest.mocked(buildRateLimitStore).mockReturnValue(new MemoryStore());
+
+    const { rateLimit } = await coreMiddleware(container);
+    if (!rateLimit) {
+      throw new Error('coreMiddleware() builds no rateLimit middleware');
+    }
+    rateLimit();
+
+    expect(buildRateLimitStore).toHaveBeenCalledWith(container, logger, 'test-app:rl:');
   });
 });

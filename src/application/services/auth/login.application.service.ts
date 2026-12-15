@@ -8,6 +8,7 @@ import type { LoginService } from '@/domain/auth/service/login.service';
 import type { UserService } from '@/domain/user/service/user.service';
 import type { User } from '@/domain/user/models/user';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
+import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 
 import { BaseApplicationService } from '../base/base.application.service';
@@ -15,20 +16,20 @@ import { BaseApplicationService } from '../base/base.application.service';
 const INVALID_TOKEN_MESSAGE = 'Authorization token is invalid';
 const EXPIRED_TOKEN_MESSAGE = 'Authorization token is expired, login again';
 
-// Redis hash holding all active login records, keyed (field) by the SHA-256 hash of the access token.
-const LOGIN_RECORDS_HASH = 'infinite_node_application:login_records';
-
 /**
  * Orchestrates the login lifecycle (login / validate / refresh / logout) and owns the cache layer
- * for login records. Login records are stored as fields of the `login_records` Redis hash, keyed by
+ * for login records. Login records are stored as fields of the `{APP_NAME}:login_records` Redis hash, keyed by
  * the SHA-256 hash of the access token (the same value stored on the login record's `token` field),
- * letting the hot validate path skip MongoDB.
+ * letting the hot validate path skip MongoDB. The `APP_NAME` prefix (`appMetadata.name`) keeps the hash apart from
+ * other services that share the same Redis.
  */
 export class LoginApplicationService extends BaseApplicationService {
   private loginService: LoginService;
   private userService: UserService;
   private cache: ICache;
   private logger: ILogger;
+  // Redis hash holding all active login records, keyed (field) by the SHA-256 hash of the access token.
+  private readonly loginRecordsHash: string;
 
   constructor(
     database_mapper: IDatabaseMapper,
@@ -36,12 +37,14 @@ export class LoginApplicationService extends BaseApplicationService {
     userService: UserService,
     cache: ICache,
     logger: ILogger,
+    appMetadata: IAppMetadata,
   ) {
     super(database_mapper);
     this.loginService = loginService;
     this.userService = userService;
     this.cache = cache;
     this.logger = logger;
+    this.loginRecordsHash = `${appMetadata.name}:login_records`;
   }
 
   /**
@@ -79,7 +82,7 @@ export class LoginApplicationService extends BaseApplicationService {
    */
   private async cacheLoginRecord(loginRecord: LoginRecord): Promise<void> {
     try {
-      await this.cache.hSet(LOGIN_RECORDS_HASH, loginRecord.token, loginRecord);
+      await this.cache.hSet(this.loginRecordsHash, loginRecord.token, loginRecord);
     } catch (e: unknown) {
       if (!(e instanceof InfrastructureError)) {
         throw e;
@@ -109,7 +112,7 @@ export class LoginApplicationService extends BaseApplicationService {
    */
   private async evictCacheField(field: string): Promise<void> {
     try {
-      await this.cache.hDel(LOGIN_RECORDS_HASH, field);
+      await this.cache.hDel(this.loginRecordsHash, field);
     } catch (e: unknown) {
       if (!(e instanceof InfrastructureError)) {
         throw e;
@@ -146,7 +149,7 @@ export class LoginApplicationService extends BaseApplicationService {
   private async getRecordCacheOrDb(token: string): Promise<LoginRecord | null> {
     let cached: ILoginRecord | null = null;
     try {
-      cached = await this.cache.hGet<ILoginRecord>(LOGIN_RECORDS_HASH, this.cacheKey(token));
+      cached = await this.cache.hGet<ILoginRecord>(this.loginRecordsHash, this.cacheKey(token));
     } catch (e: unknown) {
       if (!(e instanceof InfrastructureError)) {
         throw e;

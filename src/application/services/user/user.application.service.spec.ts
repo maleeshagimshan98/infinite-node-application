@@ -9,6 +9,7 @@ import { LoginService } from '@/domain/auth/service/login.service';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import type { IUser, INewUser } from '@/domain/user/models/user';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
+import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
 import type {
   IBaseRepository,
   IVersionedEntity,
@@ -19,6 +20,13 @@ import { UserApplicationService } from './user.application.service';
 
 const USER_ID = '65f1a2b3c4d5e6f708192a3b';
 const SESSION = 'session-1';
+const APP_METADATA: IAppMetadata = {
+  name: 'test-app',
+  version: '1.0.0',
+  url: 'http://localhost:3000',
+  port: '3000',
+  environment: 'test',
+};
 
 /**
  * Build a mocked repository with every base method stubbed.
@@ -108,7 +116,14 @@ describe('UserApplicationService', () => {
     };
     userService = new UserService(mockRepository(), mockRepository(), mockRepository());
     loginService = new LoginService(mockRepository(), mockRepository());
-    loginApplicationService = new LoginApplicationService(databaseMapper, loginService, userService, cache, logger);
+    loginApplicationService = new LoginApplicationService(
+      databaseMapper,
+      loginService,
+      userService,
+      cache,
+      logger,
+      APP_METADATA,
+    );
     service = new UserApplicationService(databaseMapper, userService, loginService, loginApplicationService);
 
     revoked = [

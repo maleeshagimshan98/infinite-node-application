@@ -12,6 +12,7 @@ import { User } from '@/domain/user/models/user';
 import { NewPasswordResetCode, PasswordResetCode } from '@/domain/auth/models/password-reset-code';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import type { ICache, IDatabaseMapper, IEmailService, ILogger } from '@/application/interfaces';
+import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
 import type {
   IBaseRepository,
   IVersionedEntity,
@@ -24,6 +25,13 @@ import { LoginApplicationService } from './login.application.service';
 const USER_ID = '65f1a2b3c4d5e6f708192a3b';
 const EMAIL = 'jane.doe@example.com';
 const SESSION = 'session-1';
+const APP_METADATA: IAppMetadata = {
+  name: 'test-app',
+  version: '1.0.0',
+  url: 'http://localhost:3000',
+  port: '3000',
+  environment: 'test',
+};
 
 /**
  * Build a mocked repository with every base method stubbed.
@@ -102,7 +110,14 @@ describe('AccountRecoveryApplicationService', () => {
       hExists: jest.fn(),
     };
     accountRecoveryService = new AccountRecoveryService(userService, passwordResetCodeRepository, loginService);
-    loginApplicationService = new LoginApplicationService(databaseMapper, loginService, userService, cache, logger);
+    loginApplicationService = new LoginApplicationService(
+      databaseMapper,
+      loginService,
+      userService,
+      cache,
+      logger,
+      APP_METADATA,
+    );
     service = new AccountRecoveryApplicationService(
       databaseMapper,
       accountRecoveryService,

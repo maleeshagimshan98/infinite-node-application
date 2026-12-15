@@ -2,7 +2,8 @@ import path from 'path';
 
 import dotenv from 'dotenv';
 
-import { container, autoRegisterApplicationComponents } from '@/app/core/service.container';
+import { appConfig } from '@/app/core/config/app.config';
+import { container, autoRegisterApplicationComponents, registerAppMetadata } from '@/app/core/service.container';
 import { InfrastructureManager } from '@/infrastructure/infrastructure.manager';
 
 import { seedUsers } from './user.seeder';
@@ -23,6 +24,9 @@ async function initializeServices(): Promise<void> {
   try {
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log('🔧 Initializing Service Container...');
+
+    // The API and the worker register `appMetadata` too: services such as LoginApplicationService take it.
+    registerAppMetadata(appConfig());
 
     // Register infrastructure services (logger, cache, email, database mapper, etc.). Uses
     // initForWorker() (not init()) because the seeder is a one-shot CLI script with no HTTP
