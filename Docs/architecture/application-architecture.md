@@ -328,6 +328,13 @@ Three mechanisms work together:
   producer to its consumer. `docker-compose.observability.yml` adds a local Grafana stack (UI on 3300).
 - **Health.** `GET /health` reports each infrastructure service (`healthy`, `degraded`, `unhealthy`; 200 only when
   healthy), `/health/ready` the same for readiness probes, `/health/live` only that the process answers.
+- **Caching.** The `cache` service (Redis) only speeds reads up; the database stays the source of truth.
+  `LoginApplicationService` caches login records, and when Redis fails it logs the error and carries on with the
+  database (§11.8). The rate limiter keeps its counters in Redis too, falling back to memory.
+- **Circuit breakers.** Remote calls that aren't retried (SMTP, SES, SNS, third-party HTTP hosts) go through a
+  `CircuitBreaker`. While a dependency keeps failing, calls are rejected at once with `CircuitOpenError` (a 503)
+  instead of each waiting for its timeout. `/health` shows the breakers' state next to each service's status.
+  Details: `infrastructure-layer-pattern.md` card 10.
 - **Security.**
   - HTTP: helmet headers, CORS and a rate limit backed by Redis (memory when Redis is down).
   - Authentication: RS256 JWT access and refresh tokens, argon2 password hashes.

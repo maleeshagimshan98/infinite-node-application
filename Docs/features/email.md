@@ -25,7 +25,7 @@ How the application sends email and keeps the email log. The core rules for ever
 
 | Variable                                                                                    | Default                           | Meaning                                                                           |
 | ------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------- |
-| `EMAIL_DRIVER`                                                                              | `smtp`                            | `smtp` or `aws-ses`. Any other value (`ses` and `console` included) fails startup |
+| `EMAIL_DRIVER`                                                                              | `smtp`                            | `smtp` or `aws-ses`. Any other value (`ses` included) fails startup               |
 | `EMAIL_FROM`                                                                                | —                                 | Sender address. SES: required, startup fails with `RangeError` without it         |
 | `EMAIL_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_SECURE`                             | `localhost`, `587`, —, —, `false` | SMTP server                                                                       |
 | `EMAIL_SMTP_CONNECTION_TIMEOUT`, `EMAIL_SMTP_GREETING_TIMEOUT`, `EMAIL_SMTP_SOCKET_TIMEOUT` | `10000`, `10000`, `30000`         | SMTP timeouts (ms)                                                                |
