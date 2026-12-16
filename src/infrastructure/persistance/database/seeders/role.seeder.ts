@@ -5,6 +5,7 @@ import type { ResourceService } from '@/domain/auth/service/resource.service';
 import { PermissionContextType } from '@/domain/auth/models/role';
 import type { INewRole, IPermission } from '@/domain/auth/models/role';
 import { USER_RESOURCE_NAME } from '@/domain/user/models/user';
+import { TENANT_RESOURCE_NAME } from '@/domain/app/tenant/models/tenant';
 
 /** The seeded role with every permission; `user.seeder.ts` gives it to the seeded admin. */
 export const ADMINISTRATOR_ROLE_NAME = 'Administrator';
@@ -32,16 +33,18 @@ export async function seedRoles(): Promise<boolean> {
       return false;
     }
 
-    // A member reads and updates their own account (their password and email go through their own routes).
-    const ownAccount: IPermission = {
+    // A member reads and updates their own account (their password and email go through their own routes), and the
+    // tenants they created.
+    const ownRecords: IPermission = {
       read: [{ type: PermissionContextType.OWN }],
       write: [],
       update: [{ type: PermissionContextType.OWN }],
       delete: [],
     };
+    const memberResourceNames = [USER_RESOURCE_NAME, TENANT_RESOURCE_NAME];
     const memberPermissions = resources
-      .filter((resource) => resource.name === USER_RESOURCE_NAME)
-      .map((resource) => ({ resource_id: resource.id, permission: ownAccount }));
+      .filter((resource) => memberResourceNames.includes(resource.name))
+      .map((resource) => ({ resource_id: resource.id, permission: ownRecords }));
 
     const rolesToSeed: INewRole[] = [
       {

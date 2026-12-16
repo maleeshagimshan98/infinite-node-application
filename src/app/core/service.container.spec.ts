@@ -15,6 +15,9 @@ describe('service container', () => {
           const { UserReadGuard } = await import('@/domain/app/rbac-policy/user/user-read.guard');
           const { UserUpdateGuard } = await import('@/domain/app/rbac-policy/user/user-update.guard');
           const { UserDeleteGuard } = await import('@/domain/app/rbac-policy/user/user-delete.guard');
+          const { TenantReadGuard } = await import('@/domain/app/rbac-policy/tenant/tenant-read.guard');
+          const { TenantUpdateGuard } = await import('@/domain/app/rbac-policy/tenant/tenant-update.guard');
+          const { TenantDeleteGuard } = await import('@/domain/app/rbac-policy/tenant/tenant-delete.guard');
 
           containerModule[registerComponents]();
           const { container } = containerModule;
@@ -23,6 +26,9 @@ describe('service container', () => {
           expect(container.resolve('userReadGuard')).toBeInstanceOf(UserReadGuard);
           expect(container.resolve('userUpdateGuard')).toBeInstanceOf(UserUpdateGuard);
           expect(container.resolve('userDeleteGuard')).toBeInstanceOf(UserDeleteGuard);
+          expect(container.resolve('tenantReadGuard')).toBeInstanceOf(TenantReadGuard);
+          expect(container.resolve('tenantUpdateGuard')).toBeInstanceOf(TenantUpdateGuard);
+          expect(container.resolve('tenantDeleteGuard')).toBeInstanceOf(TenantDeleteGuard);
         });
       }, 120_000);
     },
