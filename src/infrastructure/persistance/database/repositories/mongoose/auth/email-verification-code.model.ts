@@ -18,7 +18,9 @@ export interface INewEmailVerificationCodeSchema {
   email: string;
   code: string;
   status: EmailVerificationCodeStatus;
-  purpose: EmailVerificationCodePurpose;
+  // Required by the schema below for every code written. Optional in this type because a code stored before codes had
+  // a purpose has none; the mapper reads it as 'signup'.
+  purpose?: EmailVerificationCodePurpose;
   valid_till: Date;
   verified_at?: Date;
 }

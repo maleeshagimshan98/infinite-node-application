@@ -17,7 +17,8 @@ export class EmailVerificationCodeMapper extends BaseMapper<
   NewEmailVerificationCode
 > {
   /**
-   * Convert a persisted email verification code document into an EmailVerificationCode domain model.
+   * Convert a persisted email verification code document into an EmailVerificationCode domain model. A code stored
+   * before codes had a purpose reads as a `'signup'` code: signup was the only flow that issued codes then.
    *
    * @param {INewEmailVerificationCodeSchema & { _id: Types.ObjectId }} data - The raw persisted document.
    * @returns {EmailVerificationCode} The mapped domain model.
@@ -31,7 +32,7 @@ export class EmailVerificationCodeMapper extends BaseMapper<
       email: data.email,
       code: data.code,
       status: data.status,
-      purpose: data.purpose,
+      purpose: data.purpose ?? 'signup',
       valid_till: data.valid_till,
       ...(data.verified_at && { verified_at: data.verified_at }),
     });

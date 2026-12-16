@@ -197,7 +197,13 @@ export class UserController extends BaseController {
       );
 
       // Only the id: a body keeps the 200 (and its message) from becoming a 204, without returning the user.
-      return ApiResponseUtils.apiOkResponse(200, false, null, 'Password change successful', { id: result.id });
+      return ApiResponseUtils.apiOkResponse(
+        200,
+        false,
+        null,
+        'Password changed. Every session has ended: sign in again with the new password.',
+        { id: result.id },
+      );
     });
     return ApiResponseUtils.createResponse(response, res);
   }

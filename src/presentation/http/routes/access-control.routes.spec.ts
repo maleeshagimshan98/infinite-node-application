@@ -361,6 +361,20 @@ describe('Access-control routes', () => {
       ).toBe(403);
       expect(userRepository.update).not.toHaveBeenCalled();
     });
+
+    it('changes their own password, answering 200 with only their id and a message to sign in again', async () => {
+      jest.spyOn(userService, 'checkCurrentPassword').mockResolvedValueOnce(undefined);
+
+      const response = await send('member', 'POST', `/users/${MEMBER_ID}/password-change`, {
+        current_password: 'secret',
+        new_password: 'N3w-Secret-Passw0rd!',
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.body.data[0]).toEqual({ id: MEMBER_ID });
+      expect(response.body.message).toContain('sign in again');
+      expect(loginService.revokeAllForUser).toHaveBeenCalledWith(MEMBER_ID, { session: 'session-1' });
+    });
   });
 
   describe('PUT /users/:id as an Administrator', () => {
@@ -384,6 +398,19 @@ describe('Access-control routes', () => {
       });
       expect(response.body.data[0]).not.toHaveProperty('password');
       expect(loginService.revokeAllForUser).toHaveBeenCalledWith(JANE_ID, { session: 'session-1' });
+    });
+
+    it('never applies a tenant_id sent in the body', async () => {
+      const response = await send('admin', 'PUT', `/users/${JANE_ID}`, {
+        status: 'active',
+        tenant_id: '65f1a2b3c4d5e6f708192a99',
+        version: 2,
+      });
+
+      expect(response.status).toBe(200);
+      expect(userRepository.update).toHaveBeenCalledTimes(1);
+      expect(userRepository.update.mock.calls[0]?.[1]).not.toHaveProperty('tenant_id');
+      expect(response.body.data[0]).not.toHaveProperty('tenant_id');
     });
 
     it.each([
