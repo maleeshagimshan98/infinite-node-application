@@ -15,7 +15,7 @@ import { Resource } from '@/domain/auth/models/resource';
 import { PermissionContextType, Role } from '@/domain/auth/models/role';
 import type { IPermission, IResourcePermission } from '@/domain/auth/models/role';
 import { LoginService } from '@/domain/auth/service/login.service';
-import { EmailChangeService } from '@/domain/auth/service/email-change.service';
+import { EmailVerificationCodeService } from '@/domain/auth/service/email-verification-code.service';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { User } from '@/domain/user/models/user';
 import { UserGroup } from '@/domain/user/models/user-group';
@@ -36,6 +36,7 @@ import type { IUserGroupRepository } from '@/application/interfaces/repositories
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 import { LoginApplicationService } from '@/application/services/auth/login.application.service';
 import { UserApplicationService } from '@/application/services/user/user.application.service';
+import { EmailChangeApplicationService } from '@/application/services/auth/email-change.application.service';
 
 import { UserController } from '../controllers/user/user.controller';
 import { AuthRoleRoutes } from './auth-role.routes';
@@ -232,11 +233,16 @@ describe('Access-control routes', () => {
       userService,
       loginService,
       loginApplicationService,
-      new EmailChangeService(userService, mockRepository()),
-      emailService,
-      logger,
       new UserUpdateGuard(),
       new UserDeleteGuard(),
+      new OwnerOnlyGuard(),
+    );
+    const emailChangeApplicationService = new EmailChangeApplicationService(
+      databaseMapper,
+      userService,
+      new EmailVerificationCodeService(mockRepository()),
+      emailService,
+      logger,
       new OwnerOnlyGuard(),
     );
 
@@ -252,7 +258,9 @@ describe('Access-control routes', () => {
         },
       }),
       roleController: asValue({ getAll: roleHandler, getById: roleHandler }),
-      userController: asValue(new UserController(userService, userApplicationService, logger)),
+      userController: asValue(
+        new UserController(userService, userApplicationService, emailChangeApplicationService, logger),
+      ),
     });
 
     const app = express();

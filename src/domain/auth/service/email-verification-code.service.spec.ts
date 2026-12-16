@@ -1,0 +1,234 @@
+/**
+ * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
+ */
+
+import type { NewEmailVerificationCode } from '@/domain/auth/models/email-verification-code';
+import { EmailVerificationCode } from '@/domain/auth/models/email-verification-code';
+import { DomainServiceError } from '@/domain/base/service/domain-service.error';
+import type {
+  IBaseRepository,
+  IVersionedEntity,
+} from '@/application/interfaces/repositories/base.repository.interface';
+import type { IEmailVerificationCodeRepository } from '@/application/interfaces/repositories/auth/email-verification-code.repository.interface';
+import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
+import { RepositoryError } from '@/application/interfaces/errors/repository.error';
+
+import { EmailVerificationCodeService } from './email-verification-code.service';
+import { hashCode } from './verification-code';
+
+const USER_ID = '65f1a2b3c4d5e6f708192a3b';
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * Build a mocked repository with every base method stubbed.
+ *
+ * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
+ */
+function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
+  return {
+    create: jest.fn(),
+    bulkCreate: jest.fn(),
+    findById: jest.fn(),
+    findOne: jest.fn(),
+    find: jest.fn(),
+    count: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+  };
+}
+
+/**
+ * Build a stored email change code of the user.
+ *
+ * @param {number} validForMs - How long the code stays valid from now; negative when expired.
+ * @returns {EmailVerificationCode} The pending code for `new@example.com`, whose raw value is `code-1`.
+ */
+function changeCode(validForMs: number): EmailVerificationCode {
+  return new EmailVerificationCode({
+    id: '65f1a2b3c4d5e6f708192a50',
+    version: 0,
+    user_id: USER_ID,
+    email: 'new@example.com',
+    code: hashCode('code-1'),
+    status: 'pending',
+    purpose: 'email_change',
+    valid_till: new Date(Date.now() + validForMs),
+  });
+}
+
+describe('EmailVerificationCodeService', () => {
+  let codeRepository: jest.Mocked<IEmailVerificationCodeRepository>;
+  let service: EmailVerificationCodeService;
+
+  beforeEach(() => {
+    codeRepository = mockRepository();
+    codeRepository.find.mockResolvedValue([]);
+    codeRepository.create.mockImplementation(
+      async (code: NewEmailVerificationCode) =>
+        new EmailVerificationCode({
+          id: '65f1a2b3c4d5e6f708192a51',
+          version: 0,
+          user_id: code.user_id,
+          email: code.email,
+          code: code.code,
+          status: code.status,
+          purpose: code.purpose,
+          valid_till: code.valid_till,
+        }),
+    );
+    codeRepository.update.mockImplementation(async (_id, item) => item);
+    service = new EmailVerificationCodeService(codeRepository);
+  });
+
+  describe('issueEmailChangeCode', () => {
+    it('stores a hashed email change code for the normalized address, valid for 24 hours, and returns the raw code', async () => {
+      const rawCode = await service.issueEmailChangeCode(USER_ID, ' New@Example.com ');
+
+      const created = codeRepository.create.mock.calls[0]?.[0];
+      expect(created).toMatchObject({
+        user_id: USER_ID,
+        email: 'new@example.com',
+        status: 'pending',
+        purpose: 'email_change',
+      });
+      expect(created?.code).toBe(hashCode(rawCode));
+      expect(created?.code).not.toBe(rawCode);
+      const validForMs = (created?.valid_till.getTime() ?? 0) - Date.now();
+      expect(validForMs).toBeGreaterThan(23 * HOUR_MS);
+      expect(validForMs).toBeLessThanOrEqual(24 * HOUR_MS);
+    });
+
+    it("expires the user's earlier pending change codes first, passing the session to every call", async () => {
+      const earlier = changeCode(HOUR_MS);
+      codeRepository.find.mockResolvedValue([earlier]);
+
+      await service.issueEmailChangeCode(USER_ID, 'newer@example.com', { session: 'session-1' });
+
+      expect(codeRepository.find).toHaveBeenCalledWith(
+        { user_id: USER_ID, status: 'pending', purpose: 'email_change' },
+        undefined,
+        undefined,
+        undefined,
+        { session: 'session-1' },
+      );
+      expect(codeRepository.update).toHaveBeenCalledWith(earlier.id, expect.objectContaining({ status: 'expired' }), {
+        session: 'session-1',
+      });
+      expect(codeRepository.create).toHaveBeenCalledWith(expect.anything(), { session: 'session-1' });
+      expect(codeRepository.update.mock.invocationCallOrder[0]).toBeLessThan(
+        codeRepository.create.mock.invocationCallOrder[0] ?? 0,
+      );
+    });
+
+    it('answers ALREADY_EXISTS when another user already has a pending code for the address', async () => {
+      codeRepository.create.mockRejectedValue(
+        new RepositoryError('email_verification_code.create failed: E11000', 'DUPLICATE_KEY'),
+      );
+
+      await expect(service.issueEmailChangeCode(USER_ID, 'new@example.com')).rejects.toMatchObject({
+        type: 'ALREADY_EXISTS',
+      });
+    });
+
+    it('answers NOT_FOUND when an earlier code is deleted while it is expired, and stores no new code', async () => {
+      codeRepository.find.mockResolvedValue([changeCode(HOUR_MS)]);
+      codeRepository.update.mockResolvedValue(null);
+
+      const thrown = await service.issueEmailChangeCode(USER_ID, 'new@example.com').catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(DomainServiceError);
+      expect(thrown).toMatchObject({ type: 'NOT_FOUND' });
+      expect(codeRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('answers CONFLICT when an earlier code changes while it is expired, and stores no new code', async () => {
+      codeRepository.find.mockResolvedValue([changeCode(HOUR_MS)]);
+      codeRepository.update.mockRejectedValue(new RepositoryError('stale version', 'VERSION_CONFLICT'));
+
+      await expect(service.issueEmailChangeCode(USER_ID, 'new@example.com')).rejects.toMatchObject({
+        type: 'CONFLICT',
+      });
+      expect(codeRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('answers VALIDATION_ERROR for a malformed user id', async () => {
+      codeRepository.find.mockRejectedValue(new RepositoryError('invalid ObjectId', 'INVALID_ID'));
+
+      await expect(service.issueEmailChangeCode('not-an-id', 'new@example.com')).rejects.toMatchObject({
+        type: 'VALIDATION_ERROR',
+      });
+    });
+
+    it('answers INFRASTRUCTURE_ERROR when the database fails, and stores no code', async () => {
+      codeRepository.find.mockRejectedValue(new InfrastructureError('connection lost', 'CONNECTION_ERROR'));
+
+      await expect(service.issueEmailChangeCode(USER_ID, 'new@example.com')).rejects.toMatchObject({
+        type: 'INFRASTRUCTURE_ERROR',
+      });
+      expect(codeRepository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('useEmailChangeCode', () => {
+    it("finds the user's pending change code by its hash, marks it verified and returns its address", async () => {
+      const code = changeCode(HOUR_MS);
+      codeRepository.findOne.mockResolvedValue(code);
+
+      const address = await service.useEmailChangeCode(USER_ID, 'code-1', { session: 'session-1' });
+
+      expect(address).toBe('new@example.com');
+      expect(codeRepository.findOne).toHaveBeenCalledWith(
+        { user_id: USER_ID, code: hashCode('code-1'), status: 'pending', purpose: 'email_change' },
+        undefined,
+        { session: 'session-1' },
+      );
+      expect(codeRepository.update).toHaveBeenCalledWith(code.id, expect.objectContaining({ status: 'verified' }), {
+        session: 'session-1',
+      });
+    });
+
+    it('answers NOT_FOUND for a wrong code', async () => {
+      codeRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.useEmailChangeCode(USER_ID, 'wrong-code')).rejects.toMatchObject({ type: 'NOT_FOUND' });
+      expect(codeRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('answers VALIDATION_ERROR for an expired code, and writes nothing', async () => {
+      codeRepository.findOne.mockResolvedValue(changeCode(-HOUR_MS));
+
+      await expect(service.useEmailChangeCode(USER_ID, 'code-1')).rejects.toMatchObject({ type: 'VALIDATION_ERROR' });
+      expect(codeRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('answers NOT_FOUND when the code is deleted while it is marked verified', async () => {
+      codeRepository.findOne.mockResolvedValue(changeCode(HOUR_MS));
+      codeRepository.update.mockResolvedValue(null);
+
+      await expect(service.useEmailChangeCode(USER_ID, 'code-1')).rejects.toMatchObject({ type: 'NOT_FOUND' });
+    });
+
+    it('answers CONFLICT when the code changes while it is marked verified', async () => {
+      codeRepository.findOne.mockResolvedValue(changeCode(HOUR_MS));
+      codeRepository.update.mockRejectedValue(new RepositoryError('stale version', 'VERSION_CONFLICT'));
+
+      await expect(service.useEmailChangeCode(USER_ID, 'code-1')).rejects.toMatchObject({ type: 'CONFLICT' });
+    });
+
+    it('answers VALIDATION_ERROR for a malformed user id', async () => {
+      codeRepository.findOne.mockRejectedValue(new RepositoryError('invalid ObjectId', 'INVALID_ID'));
+
+      await expect(service.useEmailChangeCode('not-an-id', 'code-1')).rejects.toMatchObject({
+        type: 'VALIDATION_ERROR',
+      });
+    });
+
+    it('answers INFRASTRUCTURE_ERROR when the database fails', async () => {
+      codeRepository.findOne.mockRejectedValue(new InfrastructureError('connection lost', 'CONNECTION_ERROR'));
+
+      await expect(service.useEmailChangeCode(USER_ID, 'code-1')).rejects.toMatchObject({
+        type: 'INFRASTRUCTURE_ERROR',
+      });
+    });
+  });
+});

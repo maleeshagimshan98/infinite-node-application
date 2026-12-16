@@ -8,6 +8,7 @@ import ApiResponseUtils from '@/app/core/utils/api-response/api-response-utils';
 import type { AuthenticatedRequest } from '@/app/core/utils/request/authenticated-request';
 import type { UserService } from '@/domain/user/service/user.service';
 import type { UserApplicationService } from '@/application/services/user/user.application.service';
+import type { EmailChangeApplicationService } from '@/application/services/auth/email-change.application.service';
 import type { User, INewUser } from '@/domain/user/models/user';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
 
@@ -18,8 +19,10 @@ import type { Request, Response } from 'express';
 export class UserController extends BaseController {
   constructor(
     private userService: UserService,
-    // update(), delete() and the password change end sessions, and the email change sends a code, in a transaction
+    // update(), delete() and the password change end sessions, in a transaction
     private userApplicationService: UserApplicationService,
+    // the email change checks the user and issues a code, in a transaction
+    private emailChangeApplicationService: EmailChangeApplicationService,
     logger: ILogger,
   ) {
     super(logger);
@@ -212,7 +215,7 @@ export class UserController extends BaseController {
     const response = await this.catchExceptionsWrapper(async () => {
       const id = this.getStringParam(req, 'id');
       const body = matchedData<{ email: string; current_password: string }>(req);
-      await this.userApplicationService.requestEmailChange(id, body.email, body.current_password, req.user!);
+      await this.emailChangeApplicationService.request(id, body.email, body.current_password, req.user!);
 
       return ApiResponseUtils.apiOkResponse(
         202,
@@ -237,7 +240,7 @@ export class UserController extends BaseController {
     const response = await this.catchExceptionsWrapper(async () => {
       const id = this.getStringParam(req, 'id');
       const body = matchedData<{ code: string }>(req);
-      const result = await this.userApplicationService.confirmEmailChange(id, body.code, req.user!);
+      const result = await this.emailChangeApplicationService.confirm(id, body.code, req.user!);
 
       const safeUser = this.toSafeUser(result);
       return ApiResponseUtils.apiOkResponse(

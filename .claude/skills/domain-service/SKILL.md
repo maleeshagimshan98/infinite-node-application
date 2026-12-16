@@ -16,8 +16,8 @@ the business rules that span records: existence, uniqueness, references and vers
   - §2.1, §4 and §12.5 in `CLAUDE.md`.
 - **Before this skill:** the model and its repository come first, from the `domain-modelling` and
   `persistence-modelling` skills.
-- **Transactions:** an operation whose writes must succeed or fail together also needs the `application-service`
-  skill.
+- **Application services:** an operation whose writes must succeed or fail together, or that needs another domain
+  service (§7.7), also needs the `application-service` skill.
 - **Conflicts:** where this skill and a rule file disagree, the rule file wins.
 
 ## Phase 1: Design
@@ -25,17 +25,19 @@ the business rules that span records: existence, uniqueness, references and vers
 1. Read §7 and §10, and these reference files:
    - `src/domain/auth/service/resource.service.ts`: CRUD with a uniqueness rule and the version checks.
    - `src/domain/auth/service/role.service.ts`: a delete that checks other records first.
+   - `src/domain/user/service/user.service.ts`: checks the role and user group a user refers to through their
+     repositories, never their services (§7.7).
    - `src/domain/base/service/base.domain.service.ts`: `wrapInfrastructureErrors()` and `assertVersion()`.
-2. Fill the Design template below. List any operation that needs a transaction; the `application-service` skill
-   builds it.
+2. Fill the Design template below. List any operation that needs a transaction or another domain service; the
+   `application-service` skill builds it.
 3. **STOP.** Show the Design template and wait for the user's approval. Write no file before you have it.
 
 ## Phase 2: Write
 
 1. Write the class:
    - `extends BaseDomainService`;
-   - each repository or service injected by its interface, with the constructor parameter named after its DI token
-     (§4.2);
+   - each repository or infrastructure service injected by its interface, never another domain service (§7.7), with
+     the constructor parameter named after its DI token (§4.2);
    - `super()`;
    - the file ends with `export default`.
 2. Every public method returns `this.wrapInfrastructureErrors(async () => { … })`.
@@ -79,10 +81,12 @@ the business rules that span records: existence, uniqueness, references and vers
   (§7.3, §10).
 - MUST call `this.assertVersion()` with the client's `version` before any other check or write in `update()` and
   `delete()`. A client holding an old copy then fails fast with `CONFLICT`, before anything changes (§7.6).
-- MUST take `transactionOptions?: TransactionOptions` as the last parameter and pass it to every repository and
-  service call. One missed call runs outside the transaction's session (§7.5).
+- MUST take `transactionOptions?: TransactionOptions` as the last parameter and pass it to every repository call and
+  every call to the service's own methods. One missed call runs outside the transaction's session (§7.5).
 - MUST return the deleted entity from `delete()`, so callers can show what was removed (§7.4).
 - NEVER open a transaction in a domain service. The application service owns it (§8.1).
+- NEVER inject another domain service. Read another model's records through its repository interface, and combine
+  domain services in an application service (§7.7).
 - NEVER inject a class instead of its interface, and never name a service so that its token equals an
   infrastructure token (`EmailService` would replace `emailService`) (§2.1, §4.3).
 - MUST list in `@throws` the mapped repository errors the method can hit, plus
@@ -111,7 +115,8 @@ async getById(id: string, transactionOptions?: TransactionOptions): Promise<Reso
 ### Design
 
 **Service:** `{Name}Service` in `src/domain/{feature}/service/{name}.service.ts` · DI token `{name}Service` (no clash
-with an infrastructure token, §4.3) · injected interfaces, each with its parameter name (§4.2)
+with an infrastructure token, §4.3) · injected interfaces, each with its parameter name (§4.2); never a domain
+service (§7.7)
 
 | Method   | Parameters (`transactionOptions?` last)               | Repository / service calls | Checks, in order                                        | Returns   |
 | -------- | ----------------------------------------------------- | -------------------------- | ------------------------------------------------------- | --------- |
@@ -121,7 +126,8 @@ with an infrastructure token, §4.3) · injected interfaces, each with its param
 **Errors → `@throws`:** method · `DomainServiceError` type · when. Include the mapped ones: `INVALID_ID` →
 `VALIDATION_ERROR`, `DUPLICATE_KEY` → `ALREADY_EXISTS`, `VERSION_CONFLICT` → `CONFLICT`, and `INFRASTRUCTURE_ERROR`.
 
-**Needs a transaction:** none, or each operation with its writes (for the `application-service` skill)
+**Needs an application service:** none, or each operation with its writes or the other domain service it needs (for
+the `application-service` skill)
 
 ### Report
 

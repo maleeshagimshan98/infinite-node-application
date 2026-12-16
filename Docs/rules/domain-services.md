@@ -75,7 +75,7 @@ passes the `version` property of the entity it read to the repository's `delete(
 ### 7.5 Accept `TransactionOptions` and pass it down
 
 **Rule:** Every read or write method that can run in a transaction takes `transactionOptions?: TransactionOptions` as
-its last parameter and passes it to every repository and domain-service call it makes.
+its last parameter and passes it to every repository call it makes, and to every call to the service's own methods.
 **Why:** One missed call runs outside the session and breaks the transaction's atomicity.
 
 ### 7.6 Check the client's `version` before any side effect in `update()` and `delete()`
@@ -109,3 +109,46 @@ async update(id: string, data: Partial<INewResource>, transactionOptions?: Trans
 ```
 
 **Reference:** `src/domain/auth/service/resource.service.ts`
+
+### 7.7 Never inject another domain service
+
+**Rule:** A domain service's constructor never takes another domain service, that is, a class registered from
+`domain/**/service/*.service.ts` (§4.1). It reads another model's records through that model's repository interface.
+An operation that needs more than one domain service runs in an application service, which calls each of them (§8.1).
+**Why:** Each domain service then holds the rules of one model, and the steps that combine models sit in one place:
+the application service, which also owns the transaction. A domain service that calls another hides those steps. It
+also inherits the other service's errors in its `@throws` lists, and it can form a dependency cycle that DI reports
+only when it resolves the service.
+**Use cases:**
+
+- a check against another model's records (the role and user group a user refers to) → inject that model's
+  repository interface: `UserService` injects `IRoleRepository` and `IUserGroupRepository`
+- a use case that reads or writes several models (the default user group and role, then the user, then a code) → an
+  application service that calls each domain service: `SignupApplicationService.register()`
+- a pure helper that two services share (generating and hashing a code) → a module next to them that isn't named
+  `*.service.ts`, so DI doesn't register it: `src/domain/auth/service/verification-code.ts`
+- `SignupService` (it injects `UserService`) and `AccountRecoveryService` (it injects `UserService` and
+  `LoginService`) predate this rule: don't copy them
+
+```typescript
+// ❌ a domain service that calls another domain service
+export class EmailChangeService extends BaseDomainService {
+  constructor(
+    private readonly userService: UserService,
+    private readonly emailVerificationCodeRepository: IEmailVerificationCodeRepository,
+  ) {
+    super();
+  }
+}
+
+// ✅ the application service combines them, in one transaction
+const rawCode = await this.dbTransaction(async ({ session }) => {
+  const user = await this.userService.getById(id, undefined, { session });
+  await this.userService.checkCurrentPassword(user, currentPassword);
+  const address = await this.userService.checkNewEmail(user, email, { session });
+  return await this.emailVerificationCodeService.issueEmailChangeCode(user.id, address, { session });
+});
+```
+
+**Reference:** `src/domain/user/service/user.service.ts` (other models through their repositories);
+`src/application/services/auth/signup.application.service.ts` (several domain services)

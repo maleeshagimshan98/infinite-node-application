@@ -42,7 +42,8 @@ Each one cites the rules above and adds a procedure: design, stop for approval, 
 - `.claude/skills/domain-modelling/SKILL.md`: a domain model (§5)
 - `.claude/skills/persistence-modelling/SKILL.md`: a schema, mapper and repository (§6)
 - `.claude/skills/domain-service/SKILL.md`: a domain service (§7)
-- `.claude/skills/application-service/SKILL.md`: an application service and its transaction (§8)
+- `.claude/skills/application-service/SKILL.md`: an application service, for a transaction or more than one domain
+  service (§8)
 - `.claude/skills/infrastructure-service/SKILL.md`: an infrastructure service or driver (§11)
 - `.claude/agents/code-reviewer.md`: a read-only review of a change against the user's request, the rules, lint,
   formatting and types

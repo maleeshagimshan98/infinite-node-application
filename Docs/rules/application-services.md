@@ -14,14 +14,18 @@ File: `src/application/services/{feature}/{name}.application.service.ts`, `expor
 
 **Rule:** When an operation must run in a database transaction (several writes that succeed or fail together, in one
 domain service or several), an application service starts it with `dbTransaction()`. Domain services never open a
-transaction; they take `transactionOptions` and pass it down (§7.5). An operation that needs no transaction stays in
-the domain service. The application service extends `BaseApplicationService`, and its first constructor parameter is
+transaction; they take `transactionOptions` and pass it down (§7.5). An operation that needs more than one domain
+service also runs in an application service, because a domain service never injects another (§7.7); it uses
+`dbTransaction()` whenever it writes. An operation that needs no transaction and only one domain service stays in
+that domain service. The application service extends `BaseApplicationService`, and its first constructor parameter is
 `database_mapper: IDatabaseMapper`, passed to `super(database_mapper)`.
 **Why:** One place owns the transaction boundary, so a multi-write operation can't run half-done because its caller
 forgot the session. The parameter name is the DI token (§4.2).
 **Use cases:**
 
 - several domain services → `SignupApplicationService.register()` (default group and role, user, verification code)
+- two domain services and a single write → still an application service (§7.7), with the read and the write in one
+  `dbTransaction()`
 - several writes of one service → `AccountRecoveryApplicationService.forgotPassword()`,
   `RoleApplicationService.update()` and `UserGroupApplicationService` (switching the default unsets the old one first)
 - the controller calls the application service for that operation and the domain service for the rest

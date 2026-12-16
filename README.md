@@ -12,7 +12,8 @@ This repo is designed to be cloned, configured via environment files, and run lo
   `infrastructure.loader.ts`)
   - Redis cache (Node-redis)
   - MongoDB via Mongoose (swappable via `DATABASE_MAPPER_DRIVER`; only `mongoose` is implemented
-    today — a **replica set** is required, the domain layer runs multi-document transactions)
+    today — a **replica set** is required: application services start multi-document transactions,
+    and the domain services take part in them)
   - BullMQ queue (Redis)
   - Socket.io (bound to the HTTP server)
   - Winston logging with daily rotate files (logs/)
@@ -43,10 +44,10 @@ This repo is designed to be cloned, configured via environment files, and run lo
 Prerequisites
 
 - Node.js 22 and npm
-- MongoDB 7+ running as a **replica set** (a single-node `rs0` is enough) — required, the
-  application/domain services run multi-document transactions, which MongoDB only supports inside
-  a replica set. Setting it up via Docker Compose (below) handles this for you; for a native
-  install on Windows or Linux, see
+- MongoDB 7+ running as a **replica set** (a single-node `rs0` is enough) — required, because
+  application services start multi-document transactions, and the domain services take part in
+  them; MongoDB only supports transactions inside a replica set. Setting it up via Docker
+  Compose (below) handles this for you; for a native install on Windows or Linux, see
   [`Docs/guides/REPLICA_SET_SETUP_GUIDE.md`](Docs/guides/REPLICA_SET_SETUP_GUIDE.md)
 - Redis running locally (the rate limiter is Redis-backed; `REDIS_SERVICE_OPTIONAL=true` lets the
   app boot without it, but treat it as required outside quick experiments)

@@ -9,7 +9,6 @@ import { User } from '@/domain/user/models/user';
 import { LoginRecord } from '@/domain/auth/models/login-record';
 import { UserService } from '@/domain/user/service/user.service';
 import { LoginService } from '@/domain/auth/service/login.service';
-import { EmailChangeService } from '@/domain/auth/service/email-change.service';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { OwnerOnlyGuard } from '@/domain/app/rbac-policy/owner-only.guard';
 import { UserDeleteGuard } from '@/domain/app/rbac-policy/user/user-delete.guard';
@@ -18,12 +17,10 @@ import { UserUpdateGuard } from '@/domain/app/rbac-policy/user/user-update.guard
 import type { IUser, INewUser } from '@/domain/user/models/user';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
 import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
-import type { IEmailService } from '@/application/interfaces/infrastructure/email-service.interface';
 import type {
   IBaseRepository,
   IVersionedEntity,
 } from '@/application/interfaces/repositories/base.repository.interface';
-import type { IEmailVerificationCodeRepository } from '@/application/interfaces/repositories/auth/email-verification-code.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 import { LoginApplicationService } from '@/application/services/auth/login.application.service';
 
@@ -113,12 +110,9 @@ const MEMBER = caller(USER_ID, { read: [{ type: OWN }], write: [], update: [{ ty
 describe('UserApplicationService', () => {
   let databaseMapper: jest.Mocked<IDatabaseMapper>;
   let userRepository: jest.Mocked<IUserRepository>;
-  let codeRepository: jest.Mocked<IEmailVerificationCodeRepository>;
   let userService: UserService;
   let loginService: LoginService;
   let loginApplicationService: LoginApplicationService;
-  let emailChangeService: EmailChangeService;
-  let emailService: jest.Mocked<IEmailService>;
   let logger: jest.Mocked<ILogger>;
   let userUpdateGuard: UserUpdateGuard;
   let userDeleteGuard: UserDeleteGuard;
@@ -173,7 +167,6 @@ describe('UserApplicationService', () => {
       if (id === OTHER_ID) return user({ id: OTHER_ID, email: 'john@example.com' });
       return null;
     });
-    codeRepository = mockRepository();
     userService = new UserService(userRepository, mockRepository(), mockRepository(), new UserReadGuard());
     loginService = new LoginService(mockRepository(), mockRepository());
     loginApplicationService = new LoginApplicationService(
@@ -184,17 +177,6 @@ describe('UserApplicationService', () => {
       logger,
       APP_METADATA,
     );
-    emailChangeService = new EmailChangeService(userService, codeRepository);
-    emailService = {
-      serviceName: jest.fn(() => 'emailService' as const),
-      singleton: jest.fn(() => true as const),
-      deferred: jest.fn(() => false as const),
-      getDriver: jest.fn(),
-      sendEmail: jest.fn(),
-      emailQueueName: jest.fn(),
-      enqueueEmail: jest.fn(),
-      deliverQueuedEmail: jest.fn(),
-    };
     userUpdateGuard = new UserUpdateGuard();
     userDeleteGuard = new UserDeleteGuard();
     ownerOnlyGuard = new OwnerOnlyGuard();
@@ -203,9 +185,6 @@ describe('UserApplicationService', () => {
       userService,
       loginService,
       loginApplicationService,
-      emailChangeService,
-      emailService,
-      logger,
       userUpdateGuard,
       userDeleteGuard,
       ownerOnlyGuard,
@@ -355,63 +334,6 @@ describe('UserApplicationService', () => {
     });
   });
 
-  describe('requestEmailChange', () => {
-    it('issues the code in a transaction, then emails it to the new address after the commit', async () => {
-      jest.spyOn(emailChangeService, 'request').mockImplementation(async () => {
-        order.push('request');
-        return { email: 'new@example.com', rawCode: 'code-1' };
-      });
-      emailService.enqueueEmail.mockImplementation(async () => {
-        order.push('email');
-      });
-
-      await expect(service.requestEmailChange(USER_ID, 'New@Example.com', 'password', MEMBER)).resolves.toBeUndefined();
-
-      expect(emailChangeService.request).toHaveBeenCalledWith(USER_ID, 'New@Example.com', 'password', {
-        session: SESSION,
-      });
-      const email = emailService.enqueueEmail.mock.calls[0]?.[0];
-      expect(email?.to).toEqual(['new@example.com']);
-      expect(email?.user_id).toBe(USER_ID);
-      expect(email?.body).toBe('Your email change code is: code-1');
-      expect(order).toEqual(['request', 'commit', 'email']);
-    });
-
-    it('logs a failure to queue the email without failing the request', async () => {
-      jest.spyOn(emailChangeService, 'request').mockResolvedValue({ email: 'new@example.com', rawCode: 'code-1' });
-      emailService.enqueueEmail.mockRejectedValue(new Error('queue down'));
-
-      await expect(service.requestEmailChange(USER_ID, 'new@example.com', 'password', MEMBER)).resolves.toBeUndefined();
-      expect(logger.logError).toHaveBeenCalledWith(
-        'Failed to queue email change code email',
-        expect.objectContaining({ userId: USER_ID }),
-      );
-    });
-
-    it('sends no email when the request fails', async () => {
-      jest
-        .spyOn(emailChangeService, 'request')
-        .mockRejectedValue(new DomainServiceError('The current password is missing or wrong.', 'VALIDATION_ERROR'));
-
-      await expect(service.requestEmailChange(USER_ID, 'new@example.com', 'wrong', MEMBER)).rejects.toMatchObject({
-        type: 'VALIDATION_ERROR',
-      });
-      expect(emailService.enqueueEmail).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('confirmEmailChange', () => {
-    it('confirms the code in a transaction and returns the user with the new email', async () => {
-      jest.spyOn(emailChangeService, 'confirm').mockResolvedValue(user({ email: 'new@example.com', version: 6 }));
-
-      const changed = await service.confirmEmailChange(USER_ID, 'code-1', MEMBER);
-
-      expect(changed.email).toBe('new@example.com');
-      expect(emailChangeService.confirm).toHaveBeenCalledWith(USER_ID, 'code-1', { session: SESSION });
-      expect(order).toEqual(['commit']);
-    });
-  });
-
   // The access checks of every method: each reads the user, then asks its guard, before any write.
   type Operation = (id: string, caller: User) => Promise<unknown>;
 
@@ -444,25 +366,6 @@ describe('UserApplicationService', () => {
     service.changePassword(id, 'current-password', 'new-password', caller);
 
   /**
-   * Run `requestEmailChange` on a user.
-   *
-   * @param {string} id - The user's id.
-   * @param {User} caller - The user making the request.
-   * @returns {Promise<unknown>} What `requestEmailChange` resolves to.
-   */
-  const requestEmailChange: Operation = (id, caller) =>
-    service.requestEmailChange(id, 'new@example.com', 'current-password', caller);
-
-  /**
-   * Run `confirmEmailChange` on a user.
-   *
-   * @param {string} id - The user's id.
-   * @param {User} caller - The user making the request.
-   * @returns {Promise<unknown>} What `confirmEmailChange` resolves to.
-   */
-  const confirmEmailChange: Operation = (id, caller) => service.confirmEmailChange(id, 'code-1', caller);
-
-  /**
    * Run `update` on a user with a stale version (1; the stored one is 5).
    *
    * @param {string} id - The user's id.
@@ -489,13 +392,10 @@ describe('UserApplicationService', () => {
     jest.spyOn(userService, 'update');
     jest.spyOn(userService, 'delete');
     jest.spyOn(userService, 'changePassword');
-    jest.spyOn(emailChangeService, 'request');
-    jest.spyOn(emailChangeService, 'confirm');
   };
 
   /**
-   * Check that no domain write ran, nothing was written to a repository, no session was revoked or evicted, and no
-   * email was queued.
+   * Check that no domain write ran, nothing was written to a repository, and no session was revoked or evicted.
    *
    * @returns {void}
    */
@@ -503,23 +403,16 @@ describe('UserApplicationService', () => {
     expect(userService.update).not.toHaveBeenCalled();
     expect(userService.delete).not.toHaveBeenCalled();
     expect(userService.changePassword).not.toHaveBeenCalled();
-    expect(emailChangeService.request).not.toHaveBeenCalled();
-    expect(emailChangeService.confirm).not.toHaveBeenCalled();
     expect(userRepository.update).not.toHaveBeenCalled();
     expect(userRepository.delete).not.toHaveBeenCalled();
-    expect(codeRepository.create).not.toHaveBeenCalled();
-    expect(codeRepository.update).not.toHaveBeenCalled();
     expect(loginService.revokeAllForUser).not.toHaveBeenCalled();
     expect(loginApplicationService.evictLoginRecords).not.toHaveBeenCalled();
-    expect(emailService.enqueueEmail).not.toHaveBeenCalled();
   };
 
   describe.each<[string, Operation]>([
     ['update', update],
     ['delete', remove],
     ['changePassword', changePassword],
-    ['requestEmailChange', requestEmailChange],
-    ['confirmEmailChange', confirmEmailChange],
   ])('%s', (_name, run) => {
     beforeEach(spyOnWrites);
 
@@ -559,19 +452,12 @@ describe('UserApplicationService', () => {
       // are checked, not the domain write spies of expectNoSideEffect().
       expect(userRepository.update).not.toHaveBeenCalled();
       expect(userRepository.delete).not.toHaveBeenCalled();
-      expect(codeRepository.create).not.toHaveBeenCalled();
-      expect(codeRepository.update).not.toHaveBeenCalled();
       expect(loginService.revokeAllForUser).not.toHaveBeenCalled();
       expect(loginApplicationService.evictLoginRecords).not.toHaveBeenCalled();
-      expect(emailService.enqueueEmail).not.toHaveBeenCalled();
     });
   });
 
-  describe.each<[string, Operation]>([
-    ['changePassword', changePassword],
-    ['requestEmailChange', requestEmailChange],
-    ['confirmEmailChange', confirmEmailChange],
-  ])('%s', (_name, run) => {
+  describe.each<[string, Operation]>([['changePassword', changePassword]])('%s', (_name, run) => {
     beforeEach(spyOnWrites);
 
     it("refuses another user's id to a caller granted ALL, as only the owner may", async () => {

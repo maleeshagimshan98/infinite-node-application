@@ -26,7 +26,7 @@ doesn't hold is in `CLAUDE.md` or the file its "Rule files" table names. The che
 | Repository interface, one of several             | `src/application/interfaces/repositories/{feature}/{name}.repository.interface.ts`        | §6.4       |
 | Repository                                       | `…/mongoose/{feature}/{name}.repository.ts`                                               | §6.4–§6.8  |
 | Domain service                                   | `src/domain/{feature}/service/{name}.service.ts`                                         | §7         |
-| Application service (only for a transaction)     | `src/application/services/{feature}/{name}.application.service.ts`                       | §8         |
+| Application service (only when §8.1 needs one)   | `src/application/services/{feature}/{name}.application.service.ts`                       | §7.7, §8   |
 | Validators                                       | `src/presentation/http/validators/{feature}/{name}.validator.ts`                         | §9.1       |
 | Controller                                       | `src/presentation/http/controllers/{feature}/{name}.controller.ts`                       | §9.2–§9.4  |
 | Routes                                           | `src/presentation/http/routes/{name}.routes.ts`, mounted in `routes/index.ts`            | §9.5, §9.6 |

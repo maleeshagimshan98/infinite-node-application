@@ -51,7 +51,8 @@ fix anything: the author does.
 3. **Imports and DI:**
    - imports point inward (§2.1);
    - auto-registered classes have a default export, constructor parameters are named after their tokens, and no
-     class name clashes with an infrastructure token (§4).
+     class name clashes with an infrastructure token (§4);
+   - no domain service's constructor takes another domain service (§7.7).
 4. **Conventions:** the copyright header (§12.1), `@/` imports in lint order (§12.2) and naming (§12.4).
 5. **JSDoc (§12.5):**
    - every method has a full-tag block;

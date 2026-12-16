@@ -57,17 +57,20 @@ rule files its "Rule files" table lists. Where this guide and the rules disagree
 
 - Copy: `src/domain/auth/service/resource.service.ts`. It has `create()`, `getById()`, `getAll(limit, offset)`,
   `update()` and `delete()`.
-- Rules: §7.1–§7.6:
+- Rules: §7.1–§7.7:
   - every public method runs inside `wrapInfrastructureErrors()`
+  - inject repositories, never another domain service
   - `NOT_FOUND` after every lookup
   - `update()` and `delete()` check the client's `version` before any side effect
 - `@throws` lists: §12.5.
 
-## Step 6: Application service (only when an operation needs a transaction)
+## Step 6: Application service (only when an operation needs a transaction or more than one domain service)
 
 - Copy: `src/application/services/auth/role.application.service.ts`. Its `update()` switches the default role inside
   one transaction.
-- Rules: §8.
+- Combining domain services: `src/application/services/auth/email-change.application.service.ts` reads the user
+  through `UserService` and issues the code through `EmailVerificationCodeService`, in one transaction.
+- Rules: §8, §7.7.
 - The first constructor parameter is `database_mapper` (§4.2).
 
 ## Step 7: Validators

@@ -54,12 +54,12 @@ or Express, and the infrastructure plugs in from the outside by implementing int
    └─────────────────────────────────────────────────────┘
 ```
 
-| Layer          | Folder                  | Holds                                                                     | May import (§2.1)                                |
-| -------------- | ----------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
-| Presentation   | `src/presentation/http` | Routes, middleware, validators, controllers                               | application, domain, `app/core`                  |
-| Application    | `src/application`       | Application services (transactions), queue workers, every interface       | domain, application                              |
-| Domain         | `src/domain`            | Models with their invariants, domain services with the business rules     | domain, `application/interfaces`                 |
-| Infrastructure | `src/infrastructure`    | Repositories, schemas, mappers, drivers and services for external systems | infrastructure, `application/interfaces`, domain |
+| Layer          | Folder                  | Holds                                                                                                        | May import (§2.1)                                |
+| -------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| Presentation   | `src/presentation/http` | Routes, middleware, validators, controllers                                                                  | application, domain, `app/core`                  |
+| Application    | `src/application`       | Application services (transactions, operations that combine domain services), queue workers, every interface | domain, application                              |
+| Domain         | `src/domain`            | Models with their invariants, domain services with the business rules                                        | domain, `application/interfaces`                 |
+| Infrastructure | `src/infrastructure`    | Repositories, schemas, mappers, drivers and services for external systems                                    | infrastructure, `application/interfaces`, domain |
 
 `src/application/interfaces/` holds every contract that crosses a layer: repository interfaces, infrastructure
 service interfaces, the worker contract, and the error contracts `InfrastructureError` and `RepositoryError`. A
@@ -240,8 +240,8 @@ Each layer does one job:
 - the repository owns the query, and its conditional write rejects a stale version even when two requests pass the
   check at once (§6.8).
 
-A request that needs a transaction goes through an application service between the controller and the domain
-service (§8.1); the signup flow below is one.
+A request that needs a transaction, or more than one domain service, goes through an application service between the
+controller and the domain services (§8.1, §7.7); the signup flow below is one.
 
 ## 8. Life of a queued job
 
@@ -343,8 +343,8 @@ A complete resource is made of these files; some are conditional. The step-by-st
 | --- | -------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | 1   | Route                                  | `src/presentation/http/routes/{feature}.routes.ts`                                             | Wires middleware and binds URLs to controller methods resolved from the container                             |
 | 2   | Controller                             | `src/presentation/http/controllers/{feature}/{name}.controller.ts`                             | Turns the request into a service call and the result into a response                                          |
-| 3   | Application service _(conditional)_    | `src/application/services/{feature}/{name}.application.service.ts`                             | Starts the database transaction for an operation that needs one (§8.1)                                        |
-| 4   | Domain service                         | `src/domain/{feature}/service/{name}.service.ts`                                               | The business rules for one model; calls the repository                                                        |
+| 3   | Application service _(conditional)_    | `src/application/services/{feature}/{name}.application.service.ts`                             | Combines domain services, and starts the database transaction for an operation that needs one (§7.7, §8.1)    |
+| 4   | Domain service                         | `src/domain/{feature}/service/{name}.service.ts`                                               | The business rules for one model; calls repositories, never another domain service                            |
 | 5   | Domain model _(+ optional type guard)_ | `src/domain/{feature}/models/{name}.ts` (+ `models/guards/{name}.guards.ts`)                   | The source of truth for the resource's shape and invariants (`INewX`, `IX`, `NewX`, `X`)                      |
 | 6   | Repository                             | `src/infrastructure/persistance/database/repositories/mongoose/{feature}/{name}.repository.ts` | Queries through Mongoose; extends `BaseRepository`                                                            |
 | 7   | Schema                                 | `src/infrastructure/persistance/database/repositories/mongoose/{feature}/{name}.model.ts`      | `INew{Model}Schema` only, the Mongoose `Schema` with its indexes, and the model                               |

@@ -98,7 +98,7 @@ Local services (`docker-compose.yml`):
 | `domain-modelling` skill                       | A domain model or type guard (§5)                                                    |
 | `persistence-modelling` skill                  | A schema, mapper, repository, custom query or unique index (§6)                      |
 | `domain-service` skill                         | A domain service (§7)                                                                |
-| `application-service` skill                    | An operation that needs a database transaction (§8)                                  |
+| `application-service` skill                    | An operation that needs a database transaction or more than one domain service (§8)  |
 | `infrastructure-service` skill                 | An infrastructure service, or a new driver for one (§11)                             |
 | `code-reviewer` subagent                       | A review against the user's request, the rules, lint, formatting and types; no edits |
 | `code-tester` subagent                         | Specs for a feature or a bug fix, written and run (§17)                              |
@@ -174,7 +174,8 @@ src/
 4. A schema file exports one root interface, `INew{Model}Schema` (§6.1).
 5. Every uniqueness rule has a unique index, and every update and delete is a conditional write on the entity's
    `version` property (§6.7, §6.8, §7.6).
-6. Domain services wrap every public method in `wrapInfrastructureErrors()` and throw only `DomainServiceError` (§7.1, §7.3).
+6. Domain services wrap every public method in `wrapInfrastructureErrors()`, throw only `DomainServiceError` and never
+   inject another domain service (§7.1, §7.3, §7.7).
 7. All controller logic runs inside `catchExceptionsWrapper()` (§9.2).
 8. `UserValidatorMiddleware` on every route except the listed public ones (§9.5).
 9. Infrastructure errors mean infrastructure failures only, and their messages never reach the client (§11.3, §9.4).
@@ -390,7 +391,8 @@ walks through this checklist.
 ☐ 4  Repository interface in application/interfaces/repositories/ + repository extending BaseRepository (§6.4)
 ☐ 5  Domain service (§7); update() and delete() compare the client's version with the entity's version
      property before any write (§7.6)
-☐ 6  Application service, for any operation that needs a database transaction (§8)
+☐ 6  Application service, for any operation that needs a database transaction or more than one domain service
+     (§7.7, §8)
 ☐ 7  Create, update and delete validators; update accepts the client's version in the body, delete in the
      query (§9.1, §9.3)
 ☐ 8  Controller (§9.2–§9.4)

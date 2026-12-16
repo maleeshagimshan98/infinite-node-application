@@ -20,15 +20,15 @@ This skill builds a REST resource end to end, in the order of the §13.1 checkli
 
 ## The layer skills
 
-| §13.1 step                         | Use                                                                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 Domain model                     | the `domain-modelling` skill (`.claude/skills/domain-modelling/SKILL.md`)                                                             |
-| 2–4 Schema, mapper, repository     | the `persistence-modelling` skill (`.claude/skills/persistence-modelling/SKILL.md`)                                                   |
-| 5 Domain service                   | the `domain-service` skill (`.claude/skills/domain-service/SKILL.md`)                                                                 |
-| 6 Application service              | the `application-service` skill (`.claude/skills/application-service/SKILL.md`), only when the design lists a transactional operation |
-| 7–9 Validators, controller, routes | this skill, Phase 2 steps 7–9                                                                                                         |
-| 10 Permissions and seed data       | this skill, Phase 2 step 10                                                                                                           |
-| A new infrastructure service       | the `infrastructure-service` skill (`.claude/skills/infrastructure-service/SKILL.md`)                                                 |
+| §13.1 step                         | Use                                                                                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 1 Domain model                     | the `domain-modelling` skill (`.claude/skills/domain-modelling/SKILL.md`)                                 |
+| 2–4 Schema, mapper, repository     | the `persistence-modelling` skill (`.claude/skills/persistence-modelling/SKILL.md`)                       |
+| 5 Domain service                   | the `domain-service` skill (`.claude/skills/domain-service/SKILL.md`)                                     |
+| 6 Application service              | the `application-service` skill (`.claude/skills/application-service/SKILL.md`), only when §8.1 needs one |
+| 7–9 Validators, controller, routes | this skill, Phase 2 steps 7–9                                                                             |
+| 10 Permissions and seed data       | this skill, Phase 2 step 10                                                                               |
+| A new infrastructure service       | the `infrastructure-service` skill (`.claude/skills/infrastructure-service/SKILL.md`)                     |
 
 In Claude Code, invoke a layer skill by its name. Any other agent opens the file at the path given.
 
@@ -56,7 +56,8 @@ and its MUST / NEVER list, and skip its Phase 1: the design is already approved.
 - **Steps 2–4, schema, mapper and repository:** the `persistence-modelling` skill. Then run
   `npm run db:indexes:check`.
 - **Step 5, domain service:** the `domain-service` skill.
-- **Step 6, application service:** the `application-service` skill, for the design's transactional operations only.
+- **Step 6, application service:** the `application-service` skill, for the design's operations that need a
+  transaction or more than one domain service (§8.1, §7.7).
 - **Step 7, validators:** copy `src/presentation/http/validators/auth/resource.validator.ts` (§9.1). Write three
   validators:
   - create;
@@ -143,7 +144,8 @@ const data = matchedData<INewResource>(req); // inside catchExceptionsWrapper()
 
 **Domain service:** the `domain-service` Design template
 
-**Application service:** the `application-service` Design template, or "none: no operation needs a transaction"
+**Application service:** the `application-service` Design template, or "none: no operation needs a transaction or more
+than one domain service"
 
 **Endpoints:**
 

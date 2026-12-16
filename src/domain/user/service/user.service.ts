@@ -133,6 +133,31 @@ export class UserService extends BaseDomainService {
   }
 
   /**
+   * Check a new email for a user, before an email change issues a code for it: it must differ from the user's
+   * current email, and no user may have it.
+   *
+   * @param {User} user - The user whose email changes, as read from the database.
+   * @param {string} newEmail - The new address, in any case.
+   * @param {TransactionOptions} [transactionOptions] - Optional MongoDB session for transaction support.
+   * @returns {Promise<string>} The new address, normalized as it is stored.
+   * @throws {DomainServiceError} VALIDATION_ERROR when the new address is the user's current one.
+   * @throws {DomainServiceError} ALREADY_EXISTS when a user has the new address.
+   * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
+   */
+  async checkNewEmail(user: User, newEmail: string, transactionOptions?: TransactionOptions): Promise<string> {
+    return this.wrapInfrastructureErrors(async () => {
+      const address = normalizeEmail(newEmail);
+      if (address === user.email) {
+        throw new DomainServiceError('The new email is the same as the current one.', 'VALIDATION_ERROR');
+      }
+      if (await this.getByEmail(address, transactionOptions)) {
+        throw new DomainServiceError(`The User with the email equal to ${address} already exists.`, 'ALREADY_EXISTS');
+      }
+      return address;
+    });
+  }
+
+  /**
    * Change a user's password, after checking their current one. The caller's access is checked before this runs
    * (`UserApplicationService.changePassword()`).
    *

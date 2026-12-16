@@ -17,6 +17,7 @@ import type {
 import type { IRoleRepository } from '@/application/interfaces/repositories/auth/role.repository.interface';
 import type { IUserGroupRepository } from '@/application/interfaces/repositories/user-groups/user-group.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
+import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 
 import { UserService } from './user.service';
@@ -328,6 +329,46 @@ describe('UserService with stored users', () => {
 
       expect(userRepository.update).toHaveBeenCalledTimes(1);
       expect(await argon2.verify(changed.password, 'new-password')).toBe(true);
+    });
+  });
+
+  describe('checkNewEmail', () => {
+    it('returns the new address normalized when no user has it, passing the session to the lookup', async () => {
+      userRepository.findOne.mockResolvedValue(null);
+
+      const address = await service.checkNewEmail(stored(USER_ID, 'jane@example.com'), ' New@Example.com ', {
+        session: 'session-1',
+      });
+
+      expect(address).toBe('new@example.com');
+      expect(userRepository.findOne).toHaveBeenCalledWith({ email: 'new@example.com' }, undefined, {
+        session: 'session-1',
+      });
+    });
+
+    it("answers VALIDATION_ERROR for the user's current email, in any case", async () => {
+      await expect(
+        service.checkNewEmail(stored(USER_ID, 'jane@example.com'), 'JANE@example.com'),
+      ).rejects.toMatchObject({ type: 'VALIDATION_ERROR' });
+      expect(userRepository.findOne).not.toHaveBeenCalled();
+    });
+
+    it('answers ALREADY_EXISTS for an email another user has', async () => {
+      userRepository.findOne.mockResolvedValue(stored(OTHER_ID, 'john@example.com'));
+
+      await expect(
+        service.checkNewEmail(stored(USER_ID, 'jane@example.com'), 'john@example.com'),
+      ).rejects.toMatchObject({ type: 'ALREADY_EXISTS' });
+    });
+
+    it('answers INFRASTRUCTURE_ERROR when the database fails', async () => {
+      userRepository.findOne.mockRejectedValue(new InfrastructureError('connection lost', 'CONNECTION_ERROR'));
+
+      await expect(service.checkNewEmail(stored(USER_ID, 'jane@example.com'), 'new@example.com')).rejects.toMatchObject(
+        {
+          type: 'INFRASTRUCTURE_ERROR',
+        },
+      );
     });
   });
 });
