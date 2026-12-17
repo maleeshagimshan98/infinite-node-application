@@ -9,8 +9,7 @@ import type { AuthenticatedRequest } from '@/app/core/utils/request/authenticate
 import type { TenantService } from '@/domain/app/tenant/service/tenant.service';
 import type { INewTenant, TenantUpdate } from '@/domain/app/tenant/models/tenant';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
-
-import { BaseController } from '../base.controller';
+import { BaseController } from '@/presentation/http/base/base.controller';
 
 import type { Request, Response } from 'express';
 

@@ -10,8 +10,7 @@ import type {
 } from '@/application/interfaces/infrastructure/health-check.interface';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
 import type { ICircuitBreakerStatus } from '@/application/interfaces/infrastructure/core/circuit-breaker-status.interface';
-
-import { BaseController } from '../base.controller';
+import { BaseController } from '@/presentation/http/base/base.controller';
 
 import type { Request, Response } from 'express';
 

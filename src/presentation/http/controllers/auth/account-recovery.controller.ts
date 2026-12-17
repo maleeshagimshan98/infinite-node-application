@@ -1,6 +1,6 @@
 import { matchedData } from 'express-validator';
 
-import { BaseController } from '@/presentation/http/controllers/base.controller';
+import { BaseController } from '@/presentation/http/base/base.controller';
 import ApiResponseUtils from '@/app/core/utils/api-response/api-response-utils';
 import type { AccountRecoveryApplicationService } from '@/application/services/auth/account-recovery.application.service';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';

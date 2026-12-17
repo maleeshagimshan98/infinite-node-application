@@ -88,10 +88,11 @@ src/
 │       ├── errors/              # Errors of the app shell (InfiniteNodeError, RequestValidationError, …)
 │       └── utils/               # ApiResponseUtils, Paginator, AuthenticatedRequest, startup banner
 ├── presentation/http/
+│   ├── base/                    # BaseController
 │   ├── routes/                  # One router per feature, mounted in routes/index.ts
 │   ├── middleware/              # UserValidatorMiddleware, RequestValidatorMiddleware, PermissionMiddleware
 │   ├── validators/{feature}/    # express-validator schemas
-│   └── controllers/{feature}/   # BaseController and one controller per resource
+│   └── controllers/{feature}/   # One controller per resource
 ├── application/
 │   ├── interfaces/              # repositories/, infrastructure/, errors/, worker/, app/
 │   ├── services/{feature}/      # Application services; base/ holds BaseApplicationService (dbTransaction())

@@ -7,8 +7,7 @@ import type { NotificationLogService } from '@/domain/app/notification/service/n
 import type { INotificationRepository } from '@/application/interfaces/repositories/notification/notification.repository.interface';
 import type { Notification } from '@/domain/app/notification/models/notification';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
-
-import { BaseController } from '../base.controller';
+import { BaseController } from '@/presentation/http/base/base.controller';
 
 import type { Request, Response } from 'express';
 

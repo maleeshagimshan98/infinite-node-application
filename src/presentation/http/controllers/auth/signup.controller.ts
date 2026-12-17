@@ -4,8 +4,7 @@ import ApiResponseUtils from '@/app/core/utils/api-response/api-response-utils';
 import type { SignupApplicationService } from '@/application/services/auth/signup.application.service';
 import type { INewUser } from '@/domain/user/models/user';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
-
-import { BaseController } from '../base.controller';
+import { BaseController } from '@/presentation/http/base/base.controller';
 
 import type { Request, Response } from 'express';
 export class SignupController extends BaseController {

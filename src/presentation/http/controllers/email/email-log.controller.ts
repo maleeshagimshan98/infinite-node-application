@@ -7,8 +7,7 @@ import type { EmailLogService } from '@/domain/app/email/service/email-log.servi
 import type { IEmailRepository } from '@/application/interfaces/repositories/email/email.repository.interface';
 import type { Email } from '@/domain/app/email/models/email';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
-
-import { BaseController } from '../base.controller';
+import { BaseController } from '@/presentation/http/base/base.controller';
 
 import type { Request, Response } from 'express';
 

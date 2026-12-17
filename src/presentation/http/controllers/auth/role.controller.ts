@@ -10,8 +10,7 @@ import type { RoleApplicationService } from '@/application/services/auth/role.ap
 import type { IRoleRepository } from '@/application/interfaces/repositories/auth/role.repository.interface';
 import type { INewRole } from '@/domain/auth/models/role';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
-
-import { BaseController } from '../base.controller';
+import { BaseController } from '@/presentation/http/base/base.controller';
 
 import type { Request, Response } from 'express';
 

@@ -11,8 +11,7 @@ import type { UserApplicationService } from '@/application/services/user/user.ap
 import type { EmailChangeApplicationService } from '@/application/services/auth/email-change.application.service';
 import type { User, INewUser } from '@/domain/user/models/user';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
-
-import { BaseController } from '../base.controller';
+import { BaseController } from '@/presentation/http/base/base.controller';
 
 import type { Request, Response } from 'express';
 

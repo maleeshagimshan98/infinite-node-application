@@ -116,7 +116,7 @@ src/
 ├── app/
 │   ├── app.ts, worker.ts        # InfiniteNodeApplication, InfiniteNodeWorker
 │   └── core/                    # DI container (service.container.ts), config, telemetry, middleware, shutdown, utils
-├── presentation/http/           # routes/, controllers/, validators/, middleware/
+├── presentation/http/           # base/ (BaseController), routes/, controllers/, validators/, middleware/
 ├── application/
 │   ├── interfaces/              # Every cross-layer contract: repositories/, infrastructure/, errors/, worker/, app/
 │   ├── services/{feature}/      # Application services (database transactions)
@@ -258,8 +258,7 @@ import { matchedData } from 'express-validator';
 
 import ApiResponseUtils from '@/app/core/utils/api-response/api-response-utils';
 import type { IRoleRepository } from '@/application/interfaces/repositories/auth/role.repository.interface';
-
-import { BaseController } from '../base.controller';
+import { BaseController } from '@/presentation/http/base/base.controller';
 
 import type { Request, Response } from 'express';
 ```
