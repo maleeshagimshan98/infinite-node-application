@@ -3,7 +3,10 @@
  */
 
 import { NewEmail } from '@/domain/app/email/models/email';
-import type { AccountRecoveryService } from '@/domain/auth/service/account-recovery.service';
+import { DomainServiceError } from '@/domain/base/service/domain-service.error';
+import type { PasswordResetCodeService } from '@/domain/auth/service/password-reset-code.service';
+import type { LoginService } from '@/domain/auth/service/login.service';
+import type { UserService } from '@/domain/user/service/user.service';
 import type { IDatabaseMapper } from '@/application/interfaces';
 import type { IEmailService } from '@/application/interfaces/infrastructure/email-service.interface';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
@@ -12,31 +15,39 @@ import { BaseApplicationService } from '../base/base.application.service';
 
 import type { LoginApplicationService } from './login.application.service';
 
-// Matches the reset code's 30 min lifetime in AccountRecoveryService.
+// Matches the reset code's 30 min lifetime in PasswordResetCodeService.
 const PASSWORD_RESET_EMAIL_TTL_SECONDS = 30 * 60;
 
 /**
- * Orchestrates password recovery: issues a reset code in one transaction (the old codes are cancelled and the new one
- * created together), then emails the code to the user; resets the password in one transaction (the code is used, the
+ * Recovers an account whose password is forgotten. It combines `UserService` (the user and the password),
+ * `PasswordResetCodeService` (the reset code) and `LoginService` (the sessions), because no domain service injects
+ * another (§7.7). It issues a reset code in one transaction (the old codes are cancelled and the new one created
+ * together), then emails the code to the user. It resets the password in one transaction (the code is used, the
  * password set and every session revoked together), then drops the revoked sessions from the cache.
  *
  * @extends BaseApplicationService
  */
 export class AccountRecoveryApplicationService extends BaseApplicationService {
-  private accountRecoveryService: AccountRecoveryService;
+  private passwordResetCodeService: PasswordResetCodeService;
+  private userService: UserService;
+  private loginService: LoginService;
   private loginApplicationService: LoginApplicationService;
   private emailService: IEmailService;
   private logger: ILogger;
 
   constructor(
     database_mapper: IDatabaseMapper,
-    accountRecoveryService: AccountRecoveryService,
+    passwordResetCodeService: PasswordResetCodeService,
+    userService: UserService,
+    loginService: LoginService,
     loginApplicationService: LoginApplicationService,
     emailService: IEmailService,
     logger: ILogger,
   ) {
     super(database_mapper);
-    this.accountRecoveryService = accountRecoveryService;
+    this.passwordResetCodeService = passwordResetCodeService;
+    this.userService = userService;
+    this.loginService = loginService;
     this.loginApplicationService = loginApplicationService;
     this.emailService = emailService;
     this.logger = logger;
@@ -69,20 +80,30 @@ export class AccountRecoveryApplicationService extends BaseApplicationService {
   }
 
   /**
-   * Issue a password reset code for the user with the given email, and email it to them.
+   * Issue a password reset code for the user with the given email, in one transaction, and email it to them once it
+   * commits.
    *
    * @param {string} email - The user's email.
    * @returns {Promise<void>}
-   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email.
+   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email, or an old reset code is deleted
+   * while it is being cancelled.
    * @throws {DomainServiceError} CONFLICT when an old reset code changed concurrently while being cancelled.
    * @throws {DomainServiceError} ALREADY_EXISTS when a concurrent request issued an active reset code first.
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
-   * @throws {InfrastructureError} CONNECTION_ERROR when the database cannot be reached to run the transaction.
-   * @throws {PersistanceError} when the database otherwise fails while running or committing the transaction.
+   * @throws {InfrastructureError} CONNECTION_ERROR when the database cannot be reached while running or committing
+   * the transaction.
+   * @throws {PersistanceError} when the database otherwise fails while running, committing or aborting the
+   * transaction.
    */
   async forgotPassword(email: string): Promise<void> {
     const issued = await this.dbTransaction(async ({ session }) => {
-      return await this.accountRecoveryService.forgotPassword(email, { session });
+      const user = await this.userService.getByEmail(email, { session });
+      if (!user) {
+        throw new DomainServiceError(`The User with the email equal to ${email} could not be found.`, 'NOT_FOUND');
+      }
+
+      const rawCode = await this.passwordResetCodeService.issueResetCode(user.email, { session });
+      return { userId: user.id, email: user.email, rawCode };
     });
 
     // Queueing the email is deliberately outside the transaction: a queue failure must never roll back the code.
@@ -98,8 +119,8 @@ export class AccountRecoveryApplicationService extends BaseApplicationService {
    * @param {string} verificationCode - The reset code.
    * @param {string} newPassword - The new password.
    * @returns {Promise<void>}
-   * @throws {DomainServiceError} NOT_FOUND when the reset code or the user doesn't exist, or a login record is deleted
-   * while it is being revoked.
+   * @throws {DomainServiceError} NOT_FOUND when the reset code or the user doesn't exist, or the reset code or a login
+   * record is deleted while it is being written.
    * @throws {DomainServiceError} VALIDATION_ERROR when the reset code has expired.
    * @throws {DomainServiceError} CONFLICT when the reset code, the user or a login record changed concurrently.
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
@@ -111,7 +132,17 @@ export class AccountRecoveryApplicationService extends BaseApplicationService {
    */
   async resetPassword(email: string, verificationCode: string, newPassword: string): Promise<void> {
     const revoked = await this.dbTransaction(async ({ session }) => {
-      return await this.accountRecoveryService.resetPassword(email, verificationCode, newPassword, { session });
+      // The code is checked first, so a wrong or expired code answers the same whether or not the user exists.
+      await this.passwordResetCodeService.useResetCode(email, verificationCode, { session });
+
+      const user = await this.userService.getByEmail(email, { session });
+      if (!user) {
+        throw new DomainServiceError(`The User with the email equal to ${email} could not be found.`, 'NOT_FOUND');
+      }
+
+      // UserService.update() hashes `password` whenever it's present in the payload.
+      await this.userService.update(user.id, { password: newPassword }, undefined, { session });
+      return await this.loginService.revokeAllForUser(user.id, { session });
     });
 
     // After the commit: evicting earlier would let a concurrent read re-trust a row the transaction then revoked.

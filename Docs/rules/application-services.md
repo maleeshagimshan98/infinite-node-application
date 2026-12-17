@@ -26,8 +26,8 @@ forgot the session. The parameter name is the DI token (§4.2).
 - several domain services → `SignupApplicationService.register()` (default group and role, user, verification code)
 - two domain services and a single write → still an application service (§7.7), with the read and the write in one
   `dbTransaction()`
-- several writes of one service → `AccountRecoveryApplicationService.forgotPassword()`,
-  `RoleApplicationService.update()` and `UserGroupApplicationService` (switching the default unsets the old one first)
+- several writes of one service → `RoleApplicationService.update()` and `UserGroupApplicationService` (switching the
+  default unsets the old one first)
 - the controller calls the application service for that operation and the domain service for the rest
   (`RoleController`)
 - a write that also changes the cache → change the cache only after the transaction commits:

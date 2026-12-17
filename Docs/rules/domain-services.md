@@ -127,8 +127,6 @@ only when it resolves the service.
   application service that calls each domain service: `SignupApplicationService.register()`
 - a pure helper that two services share (generating and hashing a code) → a module next to them that isn't named
   `*.service.ts`, so DI doesn't register it: `src/domain/auth/service/verification-code.ts`
-- `SignupService` (it injects `UserService`) and `AccountRecoveryService` (it injects `UserService` and
-  `LoginService`) predate this rule: don't copy them
 
 ```typescript
 // ❌ a domain service that calls another domain service

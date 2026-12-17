@@ -3,7 +3,7 @@
  */
 
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
-import type { SignupService } from '@/domain/auth/service/signup.service';
+import type { EmailVerificationCodeService } from '@/domain/auth/service/email-verification-code.service';
 import type { UserService } from '@/domain/user/service/user.service';
 import type { UserGroupService } from '@/domain/user/service/user-group.service';
 import type { RoleService } from '@/domain/auth/service/role.service';
@@ -15,18 +15,19 @@ import type { ILogger } from '@/application/interfaces/infrastructure/logger.int
 
 import { BaseApplicationService } from '../base/base.application.service';
 
-// Matches the verification code's 24 h lifetime in SignupService.
+// Matches the signup code's 24 h lifetime in EmailVerificationCodeService.
 const VERIFICATION_EMAIL_TTL_SECONDS = 24 * 60 * 60;
 
 /**
- * Orchestrates user registration across the two independent aggregates a new User depends on
- * (default UserGroup, default Role) in a single transaction, then delegates the actual write to
- * UserService — which no longer resolves either default itself.
+ * Registers a user and verifies their email. It combines `UserService` (the user), `UserGroupService` and
+ * `RoleService` (the defaults a new user gets) and `EmailVerificationCodeService` (the signup code), because no
+ * domain service injects another (§7.7). Each operation runs in one transaction, and queues its email only after the
+ * commit.
  *
  * @extends BaseApplicationService
  */
 export class SignupApplicationService extends BaseApplicationService {
-  private signupService: SignupService;
+  private emailVerificationCodeService: EmailVerificationCodeService;
   private userService: UserService;
   private userGroupService: UserGroupService;
   private roleService: RoleService;
@@ -35,7 +36,7 @@ export class SignupApplicationService extends BaseApplicationService {
 
   constructor(
     database_mapper: IDatabaseMapper,
-    signupService: SignupService,
+    emailVerificationCodeService: EmailVerificationCodeService,
     userService: UserService,
     userGroupService: UserGroupService,
     roleService: RoleService,
@@ -43,7 +44,7 @@ export class SignupApplicationService extends BaseApplicationService {
     logger: ILogger,
   ) {
     super(database_mapper);
-    this.signupService = signupService;
+    this.emailVerificationCodeService = emailVerificationCodeService;
     this.userService = userService;
     this.userGroupService = userGroupService;
     this.roleService = roleService;
@@ -88,6 +89,10 @@ export class SignupApplicationService extends BaseApplicationService {
    * @returns {Promise<{ id: string; status: string }>} The created user's id and status.
    * @throws {DomainServiceError} UNKNOWN_ERROR when no default user group or default role is available.
    * @throws {DomainServiceError} ALREADY_EXISTS when the email is already associated with another account.
+   * @throws {DomainServiceError} NOT_FOUND when a pending code for the address is deleted concurrently while it is
+   * expired.
+   * @throws {DomainServiceError} CONFLICT when a pending code for the address changed concurrently while it was
+   * expired.
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
    * @throws {InfrastructureError} CONNECTION_ERROR when the database cannot be reached while running or committing
    * the transaction.
@@ -111,7 +116,7 @@ export class SignupApplicationService extends BaseApplicationService {
         { session },
       );
 
-      const { rawCode } = await this.signupService.createVerificationCode(createdUser.id, createdUser.email, {
+      const rawCode = await this.emailVerificationCodeService.issueSignupCode(createdUser.id, createdUser.email, {
         session,
       });
 
@@ -128,35 +133,75 @@ export class SignupApplicationService extends BaseApplicationService {
   }
 
   /**
-   * Verify a user's email using a previously issued verification code, and activate their account.
+   * Verify a user's email with the signup code sent to it, in one transaction: use the code, then activate the
+   * account. An account that is already active keeps its status.
    *
    * @param {string} email - The user's email.
    * @param {string} code - The raw verification code presented by the user.
    * @returns {Promise<void>}
-   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email, or no matching pending
-   * code is found.
+   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email, no matching pending signup code
+   * is found (a code issued for an email change doesn't count), or the code or the user is deleted concurrently.
    * @throws {DomainServiceError} VALIDATION_ERROR when the matching code has expired.
    * @throws {DomainServiceError} CONFLICT when the code or the user changed concurrently (e.g. a concurrent
    * verification).
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
+   * @throws {DomainEntityError} when the user is suspended, so it can't be activated.
+   * @throws {InfrastructureError} CONNECTION_ERROR when the database cannot be reached while running or committing
+   * the transaction.
+   * @throws {PersistanceError} when the database otherwise fails while running, committing or aborting the
+   * transaction.
    */
   async verifyEmail(email: string, code: string): Promise<void> {
-    return this.signupService.verifyEmail(email, code);
+    await this.dbTransaction(async ({ session }) => {
+      const user = await this.userService.getByEmail(email, { session });
+      if (!user) {
+        throw new DomainServiceError(`The User with the email equal to ${email} could not be found.`, 'NOT_FOUND');
+      }
+
+      await this.emailVerificationCodeService.useSignupCode(user.email, code, { session });
+
+      if (!user.isActive()) {
+        user.activate();
+        // Pass only the changed field — UserService.update() re-hashes `password` whenever it's
+        // present in the payload, and `user.password` here already holds the stored hash.
+        await this.userService.update(user.id, { status: user.status }, undefined, { session });
+      }
+    });
   }
 
   /**
-   * Request a fresh email verification code for an already-registered, not-yet-verified user.
+   * Issue a fresh signup code for a registered user whose email isn't verified yet, in one transaction, then email
+   * it to their address once it commits. The user must still have a pending signup code.
    *
    * @param {string} email - The user's email.
    * @returns {Promise<void>}
-   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email.
+   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email, the user has no pending signup
+   * code, or a pending code is deleted concurrently.
    * @throws {DomainServiceError} INVALID_OPERATION when the user's email is already verified.
+   * @throws {DomainServiceError} CONFLICT when a pending code changed concurrently while it was expired.
    * @throws {DomainServiceError} ALREADY_EXISTS when a concurrent resend issued a new pending code first.
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
+   * @throws {InfrastructureError} CONNECTION_ERROR when the database cannot be reached while running or committing
+   * the transaction.
+   * @throws {PersistanceError} when the database otherwise fails while running, committing or aborting the
+   * transaction.
    */
   async resendVerificationCode(email: string): Promise<void> {
-    const { userId, rawCode } = await this.signupService.resendVerificationCode(email);
-    await this.sendVerificationEmail(userId, email, rawCode);
+    const issued = await this.dbTransaction(async ({ session }) => {
+      const user = await this.userService.getByEmail(email, { session });
+      if (!user) {
+        throw new DomainServiceError(`The User with the email equal to ${email} could not be found.`, 'NOT_FOUND');
+      }
+      if (user.isActive()) {
+        throw new DomainServiceError(`The email for ${email} is already verified.`, 'INVALID_OPERATION');
+      }
+
+      const rawCode = await this.emailVerificationCodeService.reissueSignupCode(user.id, user.email, { session });
+      return { userId: user.id, email: user.email, rawCode };
+    });
+
+    // Queueing the email is deliberately outside the transaction: a queue failure must never roll back the code.
+    await this.sendVerificationEmail(issued.userId, issued.email, issued.rawCode);
   }
 }
 

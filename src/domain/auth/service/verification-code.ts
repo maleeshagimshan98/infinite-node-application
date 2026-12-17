@@ -5,7 +5,7 @@
 import crypto from 'crypto';
 
 // Not named `*.service.ts`, so the DI container doesn't register it: these are plain functions shared by the
-// services that issue emailed codes (SignupService, EmailVerificationCodeService).
+// services that issue emailed codes (EmailVerificationCodeService, PasswordResetCodeService).
 
 /**
  * Generate a cryptographically random verification code.
