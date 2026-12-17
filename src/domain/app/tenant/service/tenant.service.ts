@@ -5,10 +5,10 @@
 import { NewTenant, type Tenant } from '@/domain/app/tenant/models/tenant';
 import type { INewTenant, TenantUpdate } from '@/domain/app/tenant/models/tenant';
 import type { User } from '@/domain/user/models/user';
-import { assertAllowed } from '@/domain/app/rbac-policy/assert-allowed';
+import { assertAllowed } from '@/domain/app/policies/rbac-policy/assert-allowed';
 import { BaseDomainService } from '@/domain/base/service/base.domain.service';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
-import type { IGuard } from '@/application/interfaces/app/guards/guard.interface';
+import type { IGate } from '@/application/interfaces/app/gates/gate.interface';
 import type { ITenantRepository } from '@/application/interfaces/repositories/tenant.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 import type { TransactionOptions } from '@/application/interfaces/infrastructure/database-mapper.interface';
@@ -17,7 +17,7 @@ import type { TransactionOptions } from '@/application/interfaces/infrastructure
  * Tenant Service
  *
  * Handles the business logic of tenants: creation, lookup, updates and deletion. Reading, updating or deleting one
- * tenant takes the caller, and this service runs the tenant's guard for it: each operation writes once, so it has no
+ * tenant takes the caller, and this service runs the tenant's gate for it: each operation writes once, so it has no
  * application service. It reads users through their repository, never through UserService (§7.7).
  *
  * @extends BaseDomainService
@@ -25,27 +25,27 @@ import type { TransactionOptions } from '@/application/interfaces/infrastructure
 export class TenantService extends BaseDomainService {
   private readonly tenantRepository: ITenantRepository;
   private readonly userRepository: IUserRepository;
-  private readonly tenantReadGuard: IGuard;
-  private readonly tenantUpdateGuard: IGuard;
-  private readonly tenantDeleteGuard: IGuard;
+  private readonly tenantReadGate: IGate;
+  private readonly tenantUpdateGate: IGate;
+  private readonly tenantDeleteGate: IGate;
 
   constructor(
     tenantRepository: ITenantRepository,
     userRepository: IUserRepository,
-    tenantReadGuard: IGuard,
-    tenantUpdateGuard: IGuard,
-    tenantDeleteGuard: IGuard,
+    tenantReadGate: IGate,
+    tenantUpdateGate: IGate,
+    tenantDeleteGate: IGate,
   ) {
     super();
     this.tenantRepository = tenantRepository;
     this.userRepository = userRepository;
-    this.tenantReadGuard = tenantReadGuard;
-    this.tenantUpdateGuard = tenantUpdateGuard;
-    this.tenantDeleteGuard = tenantDeleteGuard;
+    this.tenantReadGate = tenantReadGate;
+    this.tenantUpdateGate = tenantUpdateGate;
+    this.tenantDeleteGate = tenantDeleteGate;
   }
 
   /**
-   * Get a tenant by its id. With `caller`, the caller's role must let them read the tenant (`tenantReadGuard`).
+   * Get a tenant by its id. With `caller`, the caller's role must let them read the tenant (`tenantReadGate`).
    *
    * @param {string} id - The tenant id.
    * @param {User} [caller] - The user asking; internal callers leave it out.
@@ -63,7 +63,7 @@ export class TenantService extends BaseDomainService {
         throw new DomainServiceError(`The Tenant with the id equal to ${id} could not be found.`, 'NOT_FOUND');
       }
       if (caller) {
-        assertAllowed(this.tenantReadGuard, caller, tenant, 'Tenant');
+        assertAllowed(this.tenantReadGate, caller, tenant, 'Tenant');
       }
       return tenant;
     });
@@ -122,8 +122,8 @@ export class TenantService extends BaseDomainService {
   }
 
   /**
-   * Update a tenant by its id. With `caller`, the caller's role must let them update the tenant (`tenantUpdateGuard`);
-   * the guard runs before the version check, so a 409 can't reveal a tenant the caller can't reach.
+   * Update a tenant by its id. With `caller`, the caller's role must let them update the tenant (`tenantUpdateGate`);
+   * the gate runs before the version check, so a 409 can't reveal a tenant the caller can't reach.
    *
    * @param {string} id - The tenant id.
    * @param {TenantUpdate} data - The fields to update, and the `version` of the tenant the caller read. Without a
@@ -151,7 +151,7 @@ export class TenantService extends BaseDomainService {
       const { version, ...changes } = data;
       const tenant = await this.getById(id, undefined, transactionOptions);
       if (caller) {
-        assertAllowed(this.tenantUpdateGuard, caller, tenant, 'Tenant');
+        assertAllowed(this.tenantUpdateGate, caller, tenant, 'Tenant');
       }
       this.assertVersion(tenant, version, 'Tenant');
 
@@ -165,8 +165,8 @@ export class TenantService extends BaseDomainService {
   }
 
   /**
-   * Delete a tenant by its id. With `caller`, the caller's role must let them delete the tenant (`tenantDeleteGuard`);
-   * the guard runs before the version check. The delete is conditional on the version read here, so a tenant changed
+   * Delete a tenant by its id. With `caller`, the caller's role must let them delete the tenant (`tenantDeleteGate`);
+   * the gate runs before the version check. The delete is conditional on the version read here, so a tenant changed
    * since is not deleted.
    *
    * @param {string} id - The tenant id.
@@ -186,7 +186,7 @@ export class TenantService extends BaseDomainService {
     return this.wrapInfrastructureErrors(async () => {
       const tenant = await this.getById(id, undefined, transactionOptions);
       if (caller) {
-        assertAllowed(this.tenantDeleteGuard, caller, tenant, 'Tenant');
+        assertAllowed(this.tenantDeleteGate, caller, tenant, 'Tenant');
       }
       this.assertVersion(tenant, version, 'Tenant');
 

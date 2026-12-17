@@ -9,7 +9,7 @@ import { PermissionContextType, Role } from '@/domain/auth/models/role';
 import type { IPermissionContext } from '@/domain/auth/models/role';
 import { User } from '@/domain/user/models/user';
 import { UserGroup } from '@/domain/user/models/user-group';
-import { UserReadGuard } from '@/domain/app/rbac-policy/user/user-read.guard';
+import { UserReadGate } from '@/domain/app/policies/rbac-policy/user/user-read.gate';
 import type {
   IBaseRepository,
   IVersionedEntity,
@@ -74,7 +74,7 @@ describe('UserService', () => {
     userGroupRepository.findById.mockResolvedValue(
       new UserGroup({ id: 'group-1', version: 0, name: 'Default', description: '', discount: 0, default: true }),
     );
-    service = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGuard());
+    service = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGate());
   });
 
   it('looks a user up by the trimmed, lowercase email', async () => {
@@ -123,7 +123,7 @@ describe('UserService one operation at a time', () => {
     userGroupRepository.findById.mockResolvedValue(
       new UserGroup({ id: 'group-1', version: 0, name: 'Default', description: '', discount: 0, default: true }),
     );
-    const service = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGuard());
+    const service = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGate());
 
     const updating = service.update(USER_ID, { status: 'suspended', version: 4 }, undefined, transactionOptions);
     await new Promise((resolve) => setImmediate(resolve));
@@ -142,7 +142,7 @@ describe('UserService.delete', () => {
 
   beforeEach(() => {
     userRepository = mockRepository();
-    service = new UserService(userRepository, mockRepository(), mockRepository(), new UserReadGuard());
+    service = new UserService(userRepository, mockRepository(), mockRepository(), new UserReadGate());
   });
 
   it('rejects a stale client version with CONFLICT, without deleting', async () => {
@@ -165,7 +165,7 @@ describe('UserService with stored users', () => {
   const OTHER_ID = '65f1a2b3c4d5e6f708192a3c';
   const MISSING_ID = '65f1a2b3c4d5e6f708192a3d';
   let userRepository: jest.Mocked<IUserRepository>;
-  let userReadGuard: UserReadGuard;
+  let userReadGate: UserReadGate;
   let service: UserService;
   let passwordHash: string;
 
@@ -229,8 +229,8 @@ describe('UserService with stored users', () => {
     userRepository.update.mockImplementation(async (_id, item) => item);
     userRepository.find.mockResolvedValue([]);
     userRepository.count.mockResolvedValue(0);
-    userReadGuard = new UserReadGuard();
-    service = new UserService(userRepository, roleRepository, userGroupRepository, userReadGuard);
+    userReadGate = new UserReadGate();
+    service = new UserService(userRepository, roleRepository, userGroupRepository, userReadGate);
   });
 
   describe('getById', () => {
@@ -255,8 +255,8 @@ describe('UserService with stored users', () => {
       await expect(service.getById(USER_ID, caller([]))).rejects.toMatchObject({ type: 'USER_PERMISSION_ERROR' });
     });
 
-    it('answers NOT_FOUND for a missing id before asking the guard', async () => {
-      const allowed = jest.spyOn(userReadGuard, 'allowed');
+    it('answers NOT_FOUND for a missing id before asking the gate', async () => {
+      const allowed = jest.spyOn(userReadGate, 'allowed');
 
       await expect(service.getById(MISSING_ID, caller([]))).rejects.toMatchObject({ type: 'NOT_FOUND' });
       expect(allowed).not.toHaveBeenCalled();

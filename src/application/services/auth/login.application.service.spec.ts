@@ -9,7 +9,7 @@ import jwt from 'jsonwebtoken';
 import { LoginRecord } from '@/domain/auth/models/login-record';
 import { LoginService } from '@/domain/auth/service/login.service';
 import { UserService } from '@/domain/user/service/user.service';
-import { UserReadGuard } from '@/domain/app/rbac-policy/user/user-read.guard';
+import { UserReadGate } from '@/domain/app/policies/rbac-policy/user/user-read.gate';
 import { User } from '@/domain/user/models/user';
 import type { IUser } from '@/domain/user/models/user';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
@@ -168,7 +168,7 @@ describe('LoginApplicationService', () => {
     userRepository = mockRepository();
     userRepository.findById.mockResolvedValue(storedUser());
     loginService = new LoginService(userRepository, loginRecordRepository);
-    userService = new UserService(mockRepository(), mockRepository(), mockRepository(), new UserReadGuard());
+    userService = new UserService(mockRepository(), mockRepository(), mockRepository(), new UserReadGate());
     service = new LoginApplicationService(databaseMapper, loginService, userService, cache, logger, APP_METADATA);
   });
 

@@ -8,7 +8,7 @@ import type { IPermissionContext } from '@/domain/auth/models/role';
 import { User } from '@/domain/user/models/user';
 import type { IUser } from '@/domain/user/models/user';
 
-import { RbacGuard } from './rbac-guard';
+import { RbacGate } from './rbac.gate';
 
 const { ALL, OWN, SPECIFIC } = PermissionContextType;
 const CALLER_ID = '65f1a2b3c4d5e6f708192a01';
@@ -16,8 +16,8 @@ const OTHER_ID = '65f1a2b3c4d5e6f708192a02';
 // SPECIFIC, listing only the other user's record.
 const LISTS_OTHER: IPermissionContext[] = [{ type: SPECIFIC, value: [OTHER_ID] }];
 
-/** A guard for reading `users` records, to run RbacGuard's own check. */
-class TestReadGuard extends RbacGuard {
+/** A gate for reading `users` records, to run RbacGate's own check. */
+class TestReadGate extends RbacGate {
   constructor() {
     super('users', 'read');
   }
@@ -55,9 +55,9 @@ function userWith(id: string, read?: IPermissionContext[]): User {
   return new User({ ...fields, role });
 }
 
-describe('RbacGuard', () => {
+describe('RbacGate', () => {
   describe('allowed', () => {
-    const guard = new TestReadGuard();
+    const gate = new TestReadGate();
 
     it.each<[string, string, IPermissionContext[], string, string, boolean]>([
       ['allows', 'ALL', [{ type: ALL }], 'their own record', CALLER_ID, true],
@@ -69,14 +69,14 @@ describe('RbacGuard', () => {
       ['refuses', 'nothing', [], 'their own record', CALLER_ID, false],
       ['refuses', 'nothing', [], "another user's record", OTHER_ID, false],
     ])('%s a caller granted %s on %s', (_verb, _grant, read, _record, recordId, expected) => {
-      expect(guard.allowed(userWith(CALLER_ID, read), userWith(recordId))).toBe(expected);
+      expect(gate.allowed(userWith(CALLER_ID, read), userWith(recordId))).toBe(expected);
     });
 
     it.each([
       ['their own record', CALLER_ID],
       ["another user's record", OTHER_ID],
     ])('refuses a caller loaded without a role on %s', (_record, recordId) => {
-      expect(guard.allowed(userWith(CALLER_ID), userWith(recordId))).toBe(false);
+      expect(gate.allowed(userWith(CALLER_ID), userWith(recordId))).toBe(false);
     });
   });
 });

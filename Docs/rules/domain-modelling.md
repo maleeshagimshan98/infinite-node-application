@@ -116,7 +116,7 @@ getter and **no setter**, validated with `DomainEntity.checkVersion()` in both c
 - `Object.assign(entity, data)` with `version` in `data` → throws `TypeError` (the `version` property has no setter);
   destructure it first (§7.6)
 
-**Reference:** `src/domain/auth/models/resource.ts`, `src/domain/base/base.domain-entity.ts`
+**Reference:** `src/domain/auth/models/resource.ts`, `src/domain/base/domain-entity/base.domain-entity.ts`
 
 ### 5.5 Store emails normalized
 

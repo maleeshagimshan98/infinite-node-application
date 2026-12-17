@@ -4,11 +4,10 @@
 
 import { PermissionContextType } from '@/domain/auth/models/role';
 import type { GrantContextType, IPermissionScope, PermissionAction, Role } from '@/domain/auth/models/role';
-import type { IAccessGuardedEntity } from '@/domain/base/access-guarded-entity.interface';
-
-import { DomainEntity } from '../../base/base.domain-entity';
-import { DomainEntityError } from '../../base/domain-entity.error';
-import { normalizeEmail } from '../../base/normalize-email';
+import type { IAccessGatedEntity } from '@/domain/base/domain-entity/access-gated-entity.interface';
+import { DomainEntity } from '@/domain/base/domain-entity/base.domain-entity';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
+import { normalizeEmail } from '@/domain/base/normalize-email';
 
 /** The RBAC resource a role needs a permission on to manage users through the API. */
 export const USER_RESOURCE_NAME = 'users';
@@ -199,7 +198,7 @@ export class NewUser extends DomainEntity {
   }
 }
 
-export class User extends NewUser implements IAccessGuardedEntity {
+export class User extends NewUser implements IAccessGatedEntity {
   protected _id: string;
   protected _version: number;
 

@@ -11,7 +11,7 @@ import { NewPasswordResetCode, PasswordResetCode } from '@/domain/auth/models/pa
 import { Role } from '@/domain/auth/models/role';
 import { LoginService } from '@/domain/auth/service/login.service';
 import { PasswordResetCodeService } from '@/domain/auth/service/password-reset-code.service';
-import { UserReadGuard } from '@/domain/app/rbac-policy/user/user-read.guard';
+import { UserReadGate } from '@/domain/app/policies/rbac-policy/user/user-read.gate';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { User } from '@/domain/user/models/user';
 import { UserGroup } from '@/domain/user/models/user-group';
@@ -246,7 +246,7 @@ describe('AccountRecoveryApplicationService', () => {
       return item;
     });
 
-    const userService = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGuard());
+    const userService = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGate());
     const loginService = new LoginService(userRepository, loginRecordRepository);
     service = new AccountRecoveryApplicationService(
       databaseMapper,

@@ -10,10 +10,10 @@ import { LoginRecord } from '@/domain/auth/models/login-record';
 import { UserService } from '@/domain/user/service/user.service';
 import { LoginService } from '@/domain/auth/service/login.service';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
-import { OwnerOnlyGuard } from '@/domain/app/rbac-policy/owner-only.guard';
-import { UserDeleteGuard } from '@/domain/app/rbac-policy/user/user-delete.guard';
-import { UserReadGuard } from '@/domain/app/rbac-policy/user/user-read.guard';
-import { UserUpdateGuard } from '@/domain/app/rbac-policy/user/user-update.guard';
+import { OwnerOnlyGate } from '@/domain/app/policies/rbac-policy/owner-only.gate';
+import { UserDeleteGate } from '@/domain/app/policies/rbac-policy/user/user-delete.gate';
+import { UserReadGate } from '@/domain/app/policies/rbac-policy/user/user-read.gate';
+import { UserUpdateGate } from '@/domain/app/policies/rbac-policy/user/user-update.gate';
 import type { IUser, INewUser } from '@/domain/user/models/user';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
 import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
@@ -114,9 +114,9 @@ describe('UserApplicationService', () => {
   let loginService: LoginService;
   let loginApplicationService: LoginApplicationService;
   let logger: jest.Mocked<ILogger>;
-  let userUpdateGuard: UserUpdateGuard;
-  let userDeleteGuard: UserDeleteGuard;
-  let ownerOnlyGuard: OwnerOnlyGuard;
+  let userUpdateGate: UserUpdateGate;
+  let userDeleteGate: UserDeleteGate;
+  let ownerOnlyGate: OwnerOnlyGate;
   let service: UserApplicationService;
   let revoked: LoginRecord[];
   let order: string[];
@@ -167,7 +167,7 @@ describe('UserApplicationService', () => {
       if (id === OTHER_ID) return user({ id: OTHER_ID, email: 'john@example.com' });
       return null;
     });
-    userService = new UserService(userRepository, mockRepository(), mockRepository(), new UserReadGuard());
+    userService = new UserService(userRepository, mockRepository(), mockRepository(), new UserReadGate());
     loginService = new LoginService(mockRepository(), mockRepository());
     loginApplicationService = new LoginApplicationService(
       databaseMapper,
@@ -177,17 +177,17 @@ describe('UserApplicationService', () => {
       logger,
       APP_METADATA,
     );
-    userUpdateGuard = new UserUpdateGuard();
-    userDeleteGuard = new UserDeleteGuard();
-    ownerOnlyGuard = new OwnerOnlyGuard();
+    userUpdateGate = new UserUpdateGate();
+    userDeleteGate = new UserDeleteGate();
+    ownerOnlyGate = new OwnerOnlyGate();
     service = new UserApplicationService(
       databaseMapper,
       userService,
       loginService,
       loginApplicationService,
-      userUpdateGuard,
-      userDeleteGuard,
-      ownerOnlyGuard,
+      userUpdateGate,
+      userDeleteGate,
+      ownerOnlyGate,
     );
 
     revoked = [
@@ -334,7 +334,7 @@ describe('UserApplicationService', () => {
     });
   });
 
-  // The access checks of every method: each reads the user, then asks its guard, before any write.
+  // The access checks of every method: each reads the user, then asks its gate, before any write.
   type Operation = (id: string, caller: User) => Promise<unknown>;
 
   /**
@@ -424,8 +424,8 @@ describe('UserApplicationService', () => {
       expectNoSideEffect();
     });
 
-    it('answers NOT_FOUND for a missing id before asking a guard, without any write', async () => {
-      const asked = [userUpdateGuard, userDeleteGuard, ownerOnlyGuard].map((guard) => jest.spyOn(guard, 'allowed'));
+    it('answers NOT_FOUND for a missing id before asking a gate, without any write', async () => {
+      const asked = [userUpdateGate, userDeleteGate, ownerOnlyGate].map((gate) => jest.spyOn(gate, 'allowed'));
 
       const thrown = await run(MISSING_ID, ADMIN).catch((e: unknown) => e);
 
@@ -446,7 +446,7 @@ describe('UserApplicationService', () => {
 
     it('answers USER_PERMISSION_ERROR, not CONFLICT, to a stale version on a user the caller cannot reach', async () => {
       await expect(run(OTHER_ID, MEMBER)).rejects.toMatchObject({ type: 'USER_PERMISSION_ERROR' });
-      // The same stale version on the caller's own user is a CONFLICT: the version is checked, after the guard.
+      // The same stale version on the caller's own user is a CONFLICT: the version is checked, after the gate.
       await expect(run(USER_ID, MEMBER)).rejects.toMatchObject({ type: 'CONFLICT' });
       // The domain write runs for the caller's own user (it is what answers CONFLICT), so only the side effects below
       // are checked, not the domain write spies of expectNoSideEffect().

@@ -2,9 +2,9 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { DomainEntity } from '../../base/base.domain-entity';
-import { DomainEntityError } from '../../base/domain-entity.error';
-import { normalizeEmail } from '../../base/normalize-email';
+import { DomainEntity } from '@/domain/base/domain-entity/base.domain-entity';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
+import { normalizeEmail } from '@/domain/base/normalize-email';
 
 type EmailVerificationCodeStatus = 'pending' | 'verified' | 'expired';
 

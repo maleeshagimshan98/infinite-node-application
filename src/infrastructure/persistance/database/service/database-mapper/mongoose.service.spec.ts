@@ -4,7 +4,7 @@
 
 import mongoose from 'mongoose';
 
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 

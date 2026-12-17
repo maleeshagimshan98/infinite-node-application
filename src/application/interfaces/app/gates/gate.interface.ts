@@ -2,17 +2,17 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import type { IAccessGuardedEntity } from '@/domain/base/access-guarded-entity.interface';
+import type { IAccessGatedEntity } from '@/domain/base/domain-entity/access-gated-entity.interface';
 import type { User } from '@/domain/user/models/user';
 
 /** Decides whether a user may act on one record. */
-export interface IGuard {
+export interface IGate {
   /**
    * Check whether a user may act on a record.
    *
    * @param {User} user - The user asking, loaded with their role and the role's resources.
-   * @param {IAccessGuardedEntity} resource - The record asked for.
+   * @param {IAccessGatedEntity} resource - The record asked for.
    * @returns {boolean} True when the user may act on the record.
    */
-  allowed(user: User, resource: IAccessGuardedEntity): boolean;
+  allowed(user: User, resource: IAccessGatedEntity): boolean;
 }

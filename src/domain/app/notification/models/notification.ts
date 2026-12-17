@@ -7,8 +7,8 @@ import type {
   INotificationChannel,
   INotificationStatus,
 } from '@/application/interfaces/infrastructure/notification/notification.interface';
-import { DomainEntity } from '@/domain/base/base.domain-entity';
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
+import { DomainEntity } from '@/domain/base/domain-entity/base.domain-entity';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 
 /** The RBAC resource a role needs `read` on to read the notification log through the API. */
 export const NOTIFICATION_LOG_RESOURCE_NAME = 'notification-logs';

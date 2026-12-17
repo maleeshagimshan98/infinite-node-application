@@ -2,7 +2,7 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  *
  * Route-level tests for /app/tenants: the real router, middleware chain, TenantController and TenantService with its
- * guards, with the repositories mocked and the login service replaced by one that maps a token to a user.
+ * gates, with the repositories mocked and the login service replaced by one that maps a token to a user.
  */
 
 import { once } from 'events';
@@ -13,9 +13,9 @@ import express from 'express';
 import { container } from '@/app/core/service.container';
 import { Tenant, TENANT_RESOURCE_NAME } from '@/domain/app/tenant/models/tenant';
 import { TenantService } from '@/domain/app/tenant/service/tenant.service';
-import { TenantDeleteGuard } from '@/domain/app/rbac-policy/tenant/tenant-delete.guard';
-import { TenantReadGuard } from '@/domain/app/rbac-policy/tenant/tenant-read.guard';
-import { TenantUpdateGuard } from '@/domain/app/rbac-policy/tenant/tenant-update.guard';
+import { TenantDeleteGate } from '@/domain/app/policies/rbac-policy/tenant/tenant-delete.gate';
+import { TenantReadGate } from '@/domain/app/policies/rbac-policy/tenant/tenant-read.gate';
+import { TenantUpdateGate } from '@/domain/app/policies/rbac-policy/tenant/tenant-update.gate';
 import { Resource } from '@/domain/auth/models/resource';
 import { PermissionContextType, Role } from '@/domain/auth/models/role';
 import type { IPermission, IResourcePermission } from '@/domain/auth/models/role';
@@ -181,9 +181,9 @@ describe('Tenant routes', () => {
     const tenantService = new TenantService(
       tenantRepository,
       userRepository,
-      new TenantReadGuard(),
-      new TenantUpdateGuard(),
-      new TenantDeleteGuard(),
+      new TenantReadGate(),
+      new TenantUpdateGate(),
+      new TenantDeleteGate(),
     );
 
     callers.set('admin', storedUser(ADMIN_ID, ADMINISTRATOR));

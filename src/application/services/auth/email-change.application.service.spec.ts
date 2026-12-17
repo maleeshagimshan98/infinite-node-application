@@ -12,8 +12,8 @@ import type { NewEmailVerificationCode } from '@/domain/auth/models/email-verifi
 import { EmailVerificationCodeService } from '@/domain/auth/service/email-verification-code.service';
 import { hashCode } from '@/domain/auth/service/verification-code';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
-import { OwnerOnlyGuard } from '@/domain/app/rbac-policy/owner-only.guard';
-import { UserReadGuard } from '@/domain/app/rbac-policy/user/user-read.guard';
+import { OwnerOnlyGate } from '@/domain/app/policies/rbac-policy/owner-only.gate';
+import { UserReadGate } from '@/domain/app/policies/rbac-policy/user/user-read.gate';
 import { User } from '@/domain/user/models/user';
 import { UserGroup } from '@/domain/user/models/user-group';
 import { UserService } from '@/domain/user/service/user.service';
@@ -86,7 +86,7 @@ describe('EmailChangeApplicationService', () => {
   let userService: UserService;
   let emailService: jest.Mocked<IEmailService>;
   let logger: jest.Mocked<ILogger>;
-  let ownerOnlyGuard: OwnerOnlyGuard;
+  let ownerOnlyGate: OwnerOnlyGate;
   let service: EmailChangeApplicationService;
   let order: string[];
 
@@ -224,15 +224,15 @@ describe('EmailChangeApplicationService', () => {
       return item;
     });
 
-    userService = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGuard());
-    ownerOnlyGuard = new OwnerOnlyGuard();
+    userService = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGate());
+    ownerOnlyGate = new OwnerOnlyGate();
     service = new EmailChangeApplicationService(
       databaseMapper,
       userService,
       new EmailVerificationCodeService(codeRepository),
       emailService,
       logger,
-      ownerOnlyGuard,
+      ownerOnlyGate,
     );
   });
 
@@ -440,7 +440,7 @@ describe('EmailChangeApplicationService', () => {
     });
   });
 
-  // The access checks of both methods: each reads the user, then asks ownerOnlyGuard, before anything else.
+  // The access checks of both methods: each reads the user, then asks ownerOnlyGate, before anything else.
   type Operation = (id: string, caller: User) => Promise<unknown>;
 
   /**
@@ -483,8 +483,8 @@ describe('EmailChangeApplicationService', () => {
       expectNoSideEffect();
     });
 
-    it('answers NOT_FOUND for a missing id before asking the guard, without any write', async () => {
-      const allowed = jest.spyOn(ownerOnlyGuard, 'allowed');
+    it('answers NOT_FOUND for a missing id before asking the gate, without any write', async () => {
+      const allowed = jest.spyOn(ownerOnlyGate, 'allowed');
 
       await expect(run(MISSING_ID, stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({ type: 'NOT_FOUND' });
       expect(allowed).not.toHaveBeenCalled();

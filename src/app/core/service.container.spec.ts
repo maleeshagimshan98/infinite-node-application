@@ -8,27 +8,27 @@ describe('service container', () => {
   describe.each([['autoRegisterApplicationComponents'], ['autoRegisterWorkerComponents']] as const)(
     '%s',
     (registerComponents) => {
-      it('registers each RBAC guard under its token, built with no constructor arguments', async () => {
+      it('registers each RBAC gate under its token, built with no constructor arguments', async () => {
         await jest.isolateModulesAsync(async () => {
           const containerModule = await import('@/app/core/service.container');
-          const { OwnerOnlyGuard } = await import('@/domain/app/rbac-policy/owner-only.guard');
-          const { UserReadGuard } = await import('@/domain/app/rbac-policy/user/user-read.guard');
-          const { UserUpdateGuard } = await import('@/domain/app/rbac-policy/user/user-update.guard');
-          const { UserDeleteGuard } = await import('@/domain/app/rbac-policy/user/user-delete.guard');
-          const { TenantReadGuard } = await import('@/domain/app/rbac-policy/tenant/tenant-read.guard');
-          const { TenantUpdateGuard } = await import('@/domain/app/rbac-policy/tenant/tenant-update.guard');
-          const { TenantDeleteGuard } = await import('@/domain/app/rbac-policy/tenant/tenant-delete.guard');
+          const { OwnerOnlyGate } = await import('@/domain/app/policies/rbac-policy/owner-only.gate');
+          const { UserReadGate } = await import('@/domain/app/policies/rbac-policy/user/user-read.gate');
+          const { UserUpdateGate } = await import('@/domain/app/policies/rbac-policy/user/user-update.gate');
+          const { UserDeleteGate } = await import('@/domain/app/policies/rbac-policy/user/user-delete.gate');
+          const { TenantReadGate } = await import('@/domain/app/policies/rbac-policy/tenant/tenant-read.gate');
+          const { TenantUpdateGate } = await import('@/domain/app/policies/rbac-policy/tenant/tenant-update.gate');
+          const { TenantDeleteGate } = await import('@/domain/app/policies/rbac-policy/tenant/tenant-delete.gate');
 
           containerModule[registerComponents]();
           const { container } = containerModule;
 
-          expect(container.resolve('ownerOnlyGuard')).toBeInstanceOf(OwnerOnlyGuard);
-          expect(container.resolve('userReadGuard')).toBeInstanceOf(UserReadGuard);
-          expect(container.resolve('userUpdateGuard')).toBeInstanceOf(UserUpdateGuard);
-          expect(container.resolve('userDeleteGuard')).toBeInstanceOf(UserDeleteGuard);
-          expect(container.resolve('tenantReadGuard')).toBeInstanceOf(TenantReadGuard);
-          expect(container.resolve('tenantUpdateGuard')).toBeInstanceOf(TenantUpdateGuard);
-          expect(container.resolve('tenantDeleteGuard')).toBeInstanceOf(TenantDeleteGuard);
+          expect(container.resolve('ownerOnlyGate')).toBeInstanceOf(OwnerOnlyGate);
+          expect(container.resolve('userReadGate')).toBeInstanceOf(UserReadGate);
+          expect(container.resolve('userUpdateGate')).toBeInstanceOf(UserUpdateGate);
+          expect(container.resolve('userDeleteGate')).toBeInstanceOf(UserDeleteGate);
+          expect(container.resolve('tenantReadGate')).toBeInstanceOf(TenantReadGate);
+          expect(container.resolve('tenantUpdateGate')).toBeInstanceOf(TenantUpdateGate);
+          expect(container.resolve('tenantDeleteGate')).toBeInstanceOf(TenantDeleteGate);
         });
       }, 120_000);
     },

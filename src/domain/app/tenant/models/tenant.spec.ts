@@ -2,7 +2,7 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 import { User } from '@/domain/user/models/user';
 
 import { NewTenant, Tenant } from './tenant';

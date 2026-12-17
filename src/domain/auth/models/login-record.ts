@@ -2,7 +2,7 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { DomainEntity } from '../../base/base.domain-entity';
+import { DomainEntity } from '@/domain/base/domain-entity/base.domain-entity';
 
 export type LoginRecordStatus = 'active' | 'expired' | 'revoked';
 

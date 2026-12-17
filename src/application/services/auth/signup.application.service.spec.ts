@@ -13,8 +13,8 @@ import { Role } from '@/domain/auth/models/role';
 import { EmailVerificationCodeService } from '@/domain/auth/service/email-verification-code.service';
 import { RoleService } from '@/domain/auth/service/role.service';
 import { hashCode } from '@/domain/auth/service/verification-code';
-import { UserReadGuard } from '@/domain/app/rbac-policy/user/user-read.guard';
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
+import { UserReadGate } from '@/domain/app/policies/rbac-policy/user/user-read.gate';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { User } from '@/domain/user/models/user';
 import type { INewUser, IUser, NewUser } from '@/domain/user/models/user';
@@ -254,7 +254,7 @@ describe('SignupApplicationService', () => {
     service = new SignupApplicationService(
       databaseMapper,
       new EmailVerificationCodeService(codeRepository),
-      new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGuard()),
+      new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGate()),
       new UserGroupService(userGroupRepository, userRepository),
       new RoleService(roleRepository, mockRepository(), userRepository),
       emailService,

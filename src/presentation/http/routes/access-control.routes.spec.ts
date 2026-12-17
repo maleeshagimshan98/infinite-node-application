@@ -1,7 +1,7 @@
 /**
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  *
- * Route-level tests for the guarded access-control routes: the real routers, middleware chain and UserController,
+ * Route-level tests for the gated access-control routes: the real routers, middleware chain and UserController,
  * with the repositories mocked and the login service replaced by one that maps a token to a user.
  */
 
@@ -20,10 +20,10 @@ import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { User } from '@/domain/user/models/user';
 import { UserGroup } from '@/domain/user/models/user-group';
 import { UserService } from '@/domain/user/service/user.service';
-import { OwnerOnlyGuard } from '@/domain/app/rbac-policy/owner-only.guard';
-import { UserDeleteGuard } from '@/domain/app/rbac-policy/user/user-delete.guard';
-import { UserReadGuard } from '@/domain/app/rbac-policy/user/user-read.guard';
-import { UserUpdateGuard } from '@/domain/app/rbac-policy/user/user-update.guard';
+import { OwnerOnlyGate } from '@/domain/app/policies/rbac-policy/owner-only.gate';
+import { UserDeleteGate } from '@/domain/app/policies/rbac-policy/user/user-delete.gate';
+import { UserReadGate } from '@/domain/app/policies/rbac-policy/user/user-read.gate';
+import { UserUpdateGate } from '@/domain/app/policies/rbac-policy/user/user-update.gate';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
 import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
 import type { IEmailService } from '@/application/interfaces/infrastructure/email-service.interface';
@@ -218,7 +218,7 @@ describe('Access-control routes', () => {
     userGroupRepository.findById.mockImplementation(
       async (id) => new UserGroup({ id, version: 0, name: id, description: '', discount: 0, default: false }),
     );
-    userService = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGuard());
+    userService = new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGate());
     loginService = new LoginService(mockRepository(), mockRepository());
     const loginApplicationService = new LoginApplicationService(
       databaseMapper,
@@ -233,9 +233,9 @@ describe('Access-control routes', () => {
       userService,
       loginService,
       loginApplicationService,
-      new UserUpdateGuard(),
-      new UserDeleteGuard(),
-      new OwnerOnlyGuard(),
+      new UserUpdateGate(),
+      new UserDeleteGate(),
+      new OwnerOnlyGate(),
     );
     const emailChangeApplicationService = new EmailChangeApplicationService(
       databaseMapper,
@@ -243,7 +243,7 @@ describe('Access-control routes', () => {
       new EmailVerificationCodeService(mockRepository()),
       emailService,
       logger,
-      new OwnerOnlyGuard(),
+      new OwnerOnlyGate(),
     );
 
     callers.set('admin', stored(ADMIN_ID, 'admin@example.com', ADMINISTRATOR));

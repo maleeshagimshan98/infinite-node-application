@@ -6,8 +6,8 @@ import argon2 from 'argon2';
 
 import { NewUser, type User } from '@/domain/user/models/user';
 import type { INewUser } from '@/domain/user/models/user';
-import { assertAllowed } from '@/domain/app/rbac-policy/assert-allowed';
-import type { IGuard } from '@/application/interfaces/app/guards/guard.interface';
+import { assertAllowed } from '@/domain/app/policies/rbac-policy/assert-allowed';
+import type { IGate } from '@/application/interfaces/app/gates/gate.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 import type { IRoleRepository } from '@/application/interfaces/repositories/auth/role.repository.interface';
 import type { IUserGroupRepository } from '@/application/interfaces/repositories/user-groups/user-group.repository.interface';
@@ -30,25 +30,25 @@ export class UserService extends BaseDomainService {
   private readonly userRepository: IUserRepository;
   private readonly roleRepository: IRoleRepository;
   private readonly userGroupRepository: IUserGroupRepository;
-  private readonly userReadGuard: IGuard;
+  private readonly userReadGate: IGate;
 
   constructor(
     userRepository: IUserRepository,
     roleRepository: IRoleRepository,
     userGroupRepository: IUserGroupRepository,
-    // Reading a user by id has no application service, so this service runs its guard (the others run in
+    // Reading a user by id has no application service, so this service runs its gate (the others run in
     // UserApplicationService).
-    userReadGuard: IGuard,
+    userReadGate: IGate,
   ) {
     super();
     this.userRepository = userRepository;
     this.roleRepository = roleRepository;
     this.userGroupRepository = userGroupRepository;
-    this.userReadGuard = userReadGuard;
+    this.userReadGate = userReadGate;
   }
 
   /**
-   * Get a user by its id. With `caller`, the caller's role must let them read the user (`userReadGuard`).
+   * Get a user by its id. With `caller`, the caller's role must let them read the user (`userReadGate`).
    *
    * @param {string} id - The user id.
    * @param {User} [caller] - The user asking; internal callers leave it out.
@@ -66,7 +66,7 @@ export class UserService extends BaseDomainService {
         throw new DomainServiceError(`The User with the id equal to ${id} could not be found.`, 'NOT_FOUND');
       }
       if (caller) {
-        assertAllowed(this.userReadGuard, caller, user, 'User');
+        assertAllowed(this.userReadGate, caller, user, 'User');
       }
       return user;
     });

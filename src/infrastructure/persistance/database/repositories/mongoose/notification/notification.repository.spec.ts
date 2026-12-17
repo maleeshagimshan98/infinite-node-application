@@ -10,7 +10,7 @@
 import mongoose from 'mongoose';
 
 import { NewNotification } from '@/domain/app/notification/models/notification';
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 
 import { PersistanceError } from '../../../errors/persistance.error';
 import {

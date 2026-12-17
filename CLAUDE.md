@@ -122,9 +122,13 @@ src/
 │   ├── services/{feature}/      # Application services (database transactions)
 │   └── workers/{feature}/       # Queue workers (worker process only)
 ├── domain/
-│   ├── base/                    # DomainEntity, DomainEntityError, BaseDomainService, DomainServiceError, guards/RbacGuard
-│   └── {feature}/               # auth, user, app/email, app/notification, app/rbac-policy (guards), health
-│       ├── models/              # Domain models (+ guards/ when needed)
+│   ├── base/                    # normalizeEmail(), index.ts (barrel)
+│   │   ├── domain-entity/       # DomainEntity, DomainEntityError, IDomainEntity, IAccessGatedEntity
+│   │   ├── service/             # BaseDomainService, DomainServiceError
+│   │   └── gates/               # RbacGate, the base class of the RBAC gates
+│   └── {feature}/               # auth, user, app/email, app/notification, health
+│       ├── models/              # Domain models (+ guards/{model}.guards.ts type guards when needed)
+│       ├── policies/            # Access gates, {name}.gate.ts (app/policies/rbac-policy holds the RBAC gates)
 │       └── service/             # Domain services
 └── infrastructure/
     ├── core/                    # Driver and circuit-open errors, circuit breaker, driver and factory interfaces
@@ -199,7 +203,7 @@ file is named after its class (§12.4).
 | --------------------------------------------------------------------- | ------------ | ------------------------------------------------------- |
 | `application/services/**/*.service.ts`                                | API + worker | `SignupApplicationService` → `signupApplicationService` |
 | `domain/**/service/*.service.ts`                                      | API + worker | `RoleService` → `roleService`                           |
-| `domain/app/rbac-policy/**/*.guard.ts`                                | API + worker | `UserReadGuard` → `userReadGuard`                       |
+| `domain/**/policies/**/*.gate.ts`                                     | API + worker | `UserReadGate` → `userReadGate`                         |
 | `infrastructure/persistance/database/repositories/**/*.repository.ts` | API + worker | `RoleRepository` → `roleRepository`                     |
 | `presentation/http/controllers/**/*.controller.ts`                    | API only     | `RoleController` → `roleController`                     |
 | `application/workers/**/*.worker.ts`                                  | Worker only  | `EmailWorker` → `emailWorker`                           |
@@ -208,9 +212,9 @@ file is named after its class (§12.4).
 
 - a worker → also implement `IWorker`; `InfiniteNodeWorker` starts every registration whose name ends in `Worker` (§11.5)
 - app metadata → `appMetadata` (`IAppMetadata`: name, version, url, port, environment) is registered by both processes
-- an RBAC guard (a subclass of `RbacGuard`) → give it a constructor with no parameters that calls
-  `super(resourceName, action)`. Without one, CLASSIC injection resolves `RbacGuard`'s own parameters, and resolving
-  the guard fails
+- an RBAC gate (a subclass of `RbacGate`) → give it a constructor with no parameters that calls
+  `super(resourceName, action)`. Without one, CLASSIC injection resolves `RbacGate`'s own parameters, and resolving
+  the gate fails
 
 ### 4.2 Name constructor parameters after DI tokens
 
@@ -293,15 +297,15 @@ not fail the lint, but don't add new ones.
 
 ### 12.4 Follow the naming conventions
 
-| Thing                  | Convention                 | Example                             |
-| ---------------------- | -------------------------- | ----------------------------------- |
-| Classes / type aliases | PascalCase                 | `RoleService`, `PermissionAction`   |
-| Files                  | kebab-case + role suffix   | `role.service.ts`, `role.guards.ts` |
-| Interfaces             | `I` + PascalCase           | `ICache`                            |
-| Domain interfaces      | `INew{Model}` / `I{Model}` | `INewRole` / `IRole`                |
-| Schema interface       | `INew{Model}Schema`        | `INewRoleSchema`                    |
-| DI tokens              | camelCase class name       | `roleService`                       |
-| Route exports          | PascalCase + `Routes`      | `AuthRoleRoutes`                    |
+| Thing                  | Convention                 | Example                                                                               |
+| ---------------------- | -------------------------- | ------------------------------------------------------------------------------------- |
+| Classes / type aliases | PascalCase                 | `RoleService`, `PermissionAction`                                                     |
+| Files                  | kebab-case + role suffix   | `role.service.ts`, `role.guards.ts` (type guards), `user-read.gate.ts` (access gates) |
+| Interfaces             | `I` + PascalCase           | `ICache`                                                                              |
+| Domain interfaces      | `INew{Model}` / `I{Model}` | `INewRole` / `IRole`                                                                  |
+| Schema interface       | `INew{Model}Schema`        | `INewRoleSchema`                                                                      |
+| DI tokens              | camelCase class name       | `roleService`                                                                         |
+| Route exports          | PascalCase + `Routes`      | `AuthRoleRoutes`                                                                      |
 
 ### 12.5 Document every method and function with a full-tag JSDoc block
 

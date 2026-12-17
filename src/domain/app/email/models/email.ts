@@ -2,8 +2,8 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { DomainEntity } from '@/domain/base/base.domain-entity';
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
+import { DomainEntity } from '@/domain/base/domain-entity/base.domain-entity';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 
 export type EmailStatus = 'pending' | 'sent' | 'failed';
 

@@ -98,9 +98,13 @@ src/
 │   ├── services/{feature}/      # Application services; base/ holds BaseApplicationService (dbTransaction())
 │   └── workers/{feature}/       # Queue workers (worker process only)
 ├── domain/
-│   ├── base/                    # DomainEntity, DomainEntityError, BaseDomainService, DomainServiceError
+│   ├── base/                    # normalizeEmail(), index.ts (barrel)
+│   │   ├── domain-entity/       # DomainEntity, DomainEntityError, IDomainEntity, IAccessGatedEntity
+│   │   ├── service/             # BaseDomainService, DomainServiceError
+│   │   └── gates/               # RbacGate, the base class of the RBAC gates
 │   └── {feature}/               # auth, user, app/email, app/notification, health
-│       ├── models/              # Domain models
+│       ├── models/              # Domain models (+ guards/{model}.guards.ts type guards when needed)
+│       ├── policies/            # Access gates, {name}.gate.ts (app/policies/rbac-policy holds the RBAC gates)
 │       └── service/             # Domain services
 └── infrastructure/
     ├── core/                    # Driver, factory and circuit breaker contracts; DriverError, CircuitOpenError
@@ -126,7 +130,7 @@ dependency by its **parameter name** (§4.2). Registrations come from three plac
 | -------------------------------------------------------------------------- | --- | ------ |
 | `application/services/**/*.service.{ts,js}`                                | ✅  | ✅     |
 | `domain/**/service/*.service.{ts,js}`                                      | ✅  | ✅     |
-| `domain/app/rbac-policy/**/*.guard.{ts,js}`                                | ✅  | ✅     |
+| `domain/**/policies/**/*.gate.{ts,js}`                                     | ✅  | ✅     |
 | `infrastructure/persistance/database/repositories/**/*.repository.{ts,js}` | ✅  | ✅     |
 | `presentation/http/controllers/**/*.controller.{ts,js}`                    | ✅  | —      |
 | `application/workers/**/*.worker.{ts,js}`                                  | —   | ✅     |
@@ -281,7 +285,7 @@ HTTP status + message (generic for infrastructure failures; the full error is lo
 
 | Error                                        | Defined in                                        | Thrown by                                           | Becomes                                            |
 | -------------------------------------------- | ------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
-| `DomainEntityError`                          | `src/domain/base/`                                | A model guarding its invariants (§5.2)              | 400 with its message                               |
+| `DomainEntityError`                          | `src/domain/base/domain-entity/`                  | A model guarding its invariants (§5.2)              | 400 with its message                               |
 | `DomainServiceError`                         | `src/domain/base/service/`                        | Domain and application services (§7.3)              | Status by type (§10)                               |
 | `RepositoryError`                            | `src/application/interfaces/errors/`              | Repositories: caller data rejected                  | A `DomainServiceError` with a fixed safe message   |
 | `InfrastructureError` and its subclasses     | `src/application/interfaces/errors/`, per service | Infrastructure services, `BaseRepository`           | `INFRASTRUCTURE_ERROR` → generic 503 / 500         |

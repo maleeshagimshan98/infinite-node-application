@@ -2,9 +2,9 @@
  * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
-import { DomainEntity } from '@/domain/base/base.domain-entity';
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
-import type { IAccessGuardedEntity } from '@/domain/base/access-guarded-entity.interface';
+import { DomainEntity } from '@/domain/base/domain-entity/base.domain-entity';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
+import type { IAccessGatedEntity } from '@/domain/base/domain-entity/access-gated-entity.interface';
 import type { User } from '@/domain/user/models/user';
 
 /** The RBAC resource a role needs a permission on to manage tenants through the API. */
@@ -106,7 +106,7 @@ export class NewTenant extends DomainEntity {
   }
 }
 
-export class Tenant extends NewTenant implements IAccessGuardedEntity {
+export class Tenant extends NewTenant implements IAccessGatedEntity {
   protected _id: string;
   protected _version: number;
   protected _created_at: Date;

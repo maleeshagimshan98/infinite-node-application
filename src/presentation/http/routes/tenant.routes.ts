@@ -27,7 +27,7 @@ const router = Router();
 const loginApplicationServiceProvider = (): LoginApplicationService =>
   container.resolve<LoginApplicationService>('loginApplicationService');
 
-// The routes that take a tenant id let any grant through; TenantService's guard then checks the tenant asked for.
+// The routes that take a tenant id let any grant through; TenantService's gate then checks the tenant asked for.
 // The create and list routes are ALL only.
 const ANY_CONTEXT = [PermissionContextType.ALL, PermissionContextType.OWN, PermissionContextType.SPECIFIC] as const;
 

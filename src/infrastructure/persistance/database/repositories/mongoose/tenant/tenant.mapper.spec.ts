@@ -5,7 +5,7 @@
 import mongoose, { Types } from 'mongoose';
 
 import { NewTenant, Tenant } from '@/domain/app/tenant/models/tenant';
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 
 import { PersistanceError } from '../../../errors/persistance.error';
 import { TenantMapper } from './tenant.mapper';

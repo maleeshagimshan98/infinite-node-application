@@ -5,7 +5,7 @@
 import { Types } from 'mongoose';
 
 import { Email, NewEmail } from '@/domain/app/email/models/email';
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 
 import { PersistanceError } from '../../../errors/persistance.error';
 import { EmailMapper } from './email.mapper';

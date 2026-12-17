@@ -65,7 +65,7 @@ export const registerService = (name: string, type: string, service: unknown): v
  * - user.service.ts → exports UserService → registered as 'userService'
  * - user.repository.ts → exports UserRepository → registered as 'userRepository'
  * - user.controller.ts → exports UserController → registered as 'userController'
- * - user-read.guard.ts → exports UserReadGuard → registered as 'userReadGuard'
+ * - user-read.gate.ts → exports UserReadGate → registered as 'userReadGate'
  *
  * @returns {void}
  */
@@ -80,8 +80,8 @@ export const autoRegisterApplicationComponents = (): void => {
       `${baseDir}/application/services/**/*.service.{ts,js}`,
       // Domain services
       `${baseDir}/domain/**/service/*.service.{ts,js}`,
-      // RBAC guards
-      `${baseDir}/domain/app/rbac-policy/**/*.guard.{ts,js}`,
+      // Access gates, in any domain feature's policies/ folder
+      `${baseDir}/domain/**/policies/**/*.gate.{ts,js}`,
       // Repositories
       `${baseDir}/infrastructure/persistance/database/repositories/**/*.repository.{ts,js}`,
       // HTTP Controllers
@@ -120,8 +120,8 @@ export const autoRegisterWorkerComponents = (): void => {
       `${baseDir}/application/services/**/*.service.{ts,js}`,
       // Domain services
       `${baseDir}/domain/**/service/*.service.{ts,js}`,
-      // RBAC guards (UserService injects one)
-      `${baseDir}/domain/app/rbac-policy/**/*.guard.{ts,js}`,
+      // Access gates, in any domain feature's policies/ folder
+      `${baseDir}/domain/**/policies/**/*.gate.{ts,js}`,
       // Repositories
       `${baseDir}/infrastructure/persistance/database/repositories/**/*.repository.{ts,js}`,
       // Background workers

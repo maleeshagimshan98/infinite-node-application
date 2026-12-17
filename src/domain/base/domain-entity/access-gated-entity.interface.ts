@@ -6,8 +6,8 @@ import type { User } from '@/domain/user/models/user';
 
 import type { IDomainEntity } from './domain-entity.interface';
 
-/** A stored entity whose access an `IGuard` checks: it knows its id and which user owns it. */
-export interface IAccessGuardedEntity extends IDomainEntity {
+/** A stored entity whose access an `IGate` checks: it knows its id and which user owns it. */
+export interface IAccessGatedEntity extends IDomainEntity {
   /** The entity's id, which a `SPECIFIC` grant lists. */
   readonly id: string;
 

@@ -21,7 +21,7 @@ one is needed.
    - `src/domain/auth/models/resource.ts`: the four parts, with flat fields.
    - `src/domain/auth/models/role.ts`: nested data, and an optional property with a default (§5.8).
    - `src/domain/app/email/models/email.ts`: an invariant and a state change that throw `DomainEntityError` (§5.2).
-   - `src/domain/base/base.domain-entity.ts`: `checkVersion()` and `toJSON()`.
+   - `src/domain/base/domain-entity/base.domain-entity.ts`: `checkVersion()` and `toJSON()`.
 2. Fill the Design template below. If you can't tell whether a class-typed property should be a sub-document (§5.9),
    write "ask" in its row.
 3. **STOP.** Show the Design template and wait for the user's approval. Write no file before you have it.

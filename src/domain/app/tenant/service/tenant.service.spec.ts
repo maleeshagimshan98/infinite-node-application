@@ -3,13 +3,13 @@
  */
 
 import { NewTenant, Tenant, TENANT_RESOURCE_NAME } from '@/domain/app/tenant/models/tenant';
-import { TenantDeleteGuard } from '@/domain/app/rbac-policy/tenant/tenant-delete.guard';
-import { TenantReadGuard } from '@/domain/app/rbac-policy/tenant/tenant-read.guard';
-import { TenantUpdateGuard } from '@/domain/app/rbac-policy/tenant/tenant-update.guard';
+import { TenantDeleteGate } from '@/domain/app/policies/rbac-policy/tenant/tenant-delete.gate';
+import { TenantReadGate } from '@/domain/app/policies/rbac-policy/tenant/tenant-read.gate';
+import { TenantUpdateGate } from '@/domain/app/policies/rbac-policy/tenant/tenant-update.gate';
 import { Resource } from '@/domain/auth/models/resource';
 import { PermissionContextType, Role } from '@/domain/auth/models/role';
 import type { IPermission, IPermissionContext, PermissionAction } from '@/domain/auth/models/role';
-import { DomainEntityError } from '@/domain/base/domain-entity.error';
+import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { User } from '@/domain/user/models/user';
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
@@ -134,9 +134,9 @@ function callerGranted(action: PermissionAction, contexts: IPermissionContext[])
 describe('TenantService', () => {
   let tenantRepository: jest.Mocked<ITenantRepository>;
   let userRepository: jest.Mocked<IUserRepository>;
-  let tenantReadGuard: TenantReadGuard;
-  let tenantUpdateGuard: TenantUpdateGuard;
-  let tenantDeleteGuard: TenantDeleteGuard;
+  let tenantReadGate: TenantReadGate;
+  let tenantUpdateGate: TenantUpdateGate;
+  let tenantDeleteGate: TenantDeleteGate;
   let service: TenantService;
 
   beforeEach(() => {
@@ -160,23 +160,17 @@ describe('TenantService', () => {
       if (id === CALLER_ID || id === OTHER_USER_ID) return storedUser(id);
       return null;
     });
-    tenantReadGuard = new TenantReadGuard();
-    tenantUpdateGuard = new TenantUpdateGuard();
-    tenantDeleteGuard = new TenantDeleteGuard();
-    service = new TenantService(
-      tenantRepository,
-      userRepository,
-      tenantReadGuard,
-      tenantUpdateGuard,
-      tenantDeleteGuard,
-    );
+    tenantReadGate = new TenantReadGate();
+    tenantUpdateGate = new TenantUpdateGate();
+    tenantDeleteGate = new TenantDeleteGate();
+    service = new TenantService(tenantRepository, userRepository, tenantReadGate, tenantUpdateGate, tenantDeleteGate);
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  // The access checks of getById, update and delete: each reads the tenant, then asks its own guard, before any write.
+  // The access checks of getById, update and delete: each reads the tenant, then asks its own gate, before any write.
   type Operation = (id: string, caller: User) => Promise<Tenant>;
 
   /**
@@ -276,10 +270,8 @@ describe('TenantService', () => {
       },
     );
 
-    it('answers NOT_FOUND for a missing id before asking a guard, without any write', async () => {
-      const asked = [tenantReadGuard, tenantUpdateGuard, tenantDeleteGuard].map((guard) =>
-        jest.spyOn(guard, 'allowed'),
-      );
+    it('answers NOT_FOUND for a missing id before asking a gate, without any write', async () => {
+      const asked = [tenantReadGate, tenantUpdateGate, tenantDeleteGate].map((gate) => jest.spyOn(gate, 'allowed'));
 
       const thrown = await run(MISSING_TENANT_ID, callerGranted(action, [{ type: ALL }])).catch((e: unknown) => e);
 
@@ -319,7 +311,7 @@ describe('TenantService', () => {
       const caller = callerGranted(action, [{ type: OWN }]);
 
       await expect(run(OTHER_TENANT_ID, caller)).rejects.toMatchObject({ type: 'USER_PERMISSION_ERROR' });
-      // The same stale version on the caller's own tenant is a CONFLICT: the version is checked after the guard.
+      // The same stale version on the caller's own tenant is a CONFLICT: the version is checked after the gate.
       await expect(run(OWN_TENANT_ID, caller)).rejects.toMatchObject({ type: 'CONFLICT' });
       expectNoWrite();
     });
@@ -334,8 +326,8 @@ describe('TenantService', () => {
   });
 
   describe('getById', () => {
-    it('reads the tenant in the given transaction, and asks no guard without a caller', async () => {
-      const allowed = jest.spyOn(tenantReadGuard, 'allowed');
+    it('reads the tenant in the given transaction, and asks no gate without a caller', async () => {
+      const allowed = jest.spyOn(tenantReadGate, 'allowed');
 
       await expect(service.getById(OTHER_TENANT_ID, undefined, TRANSACTION)).resolves.toMatchObject({
         id: OTHER_TENANT_ID,
