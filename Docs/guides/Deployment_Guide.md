@@ -125,23 +125,29 @@ time.
 Either way the app reads only `process.env.JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`: how they get there is a deployment
 choice.
 
-### 3.3 Cookie and session secrets
+### 3.3 Cookie, session and verification-code secrets
 
-`COOKIE_SECRET` is the key `cookie-parser` checks signed cookies with, and `SESSION_SECRET` the key
-`express-session` signs its session cookie with. Each needs a long random value, different in each environment.
-Generate one value per variable:
+`COOKIE_SECRET` is the key `cookie-parser` checks signed cookies with, `SESSION_SECRET` the key `express-session`
+signs its session cookie with, and `VERIFICATION_CODE_SECRET` the key of the HMAC that stores the 6-digit codes the
+app emails (email verification, email change, password reset). Each needs a long random value, different in each
+environment. Generate one value per variable:
 
 ```powershell
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Run it twice, and paste one output as `COOKIE_SECRET` and the other as `SESSION_SECRET` in the env file the app
-reads (section 3.1).
+Run it three times, and paste the outputs as `COOKIE_SECRET`, `SESSION_SECRET` and `VERIFICATION_CODE_SECRET` in the
+env file the app reads (section 3.1).
 
-When either is empty, the app falls back to a fixed placeholder (`your_cookie_secret`, `your_session_secret`) that
-anyone can read in the source code: set both before the app serves real clients. Changing a secret invalidates every
-cookie signed with the old one, so existing sessions end. In production, inject both the way section 3.2 injects the
-JWT keys.
+When `COOKIE_SECRET` or `SESSION_SECRET` is empty, the app falls back to a fixed placeholder (`your_cookie_secret`,
+`your_session_secret`) that anyone can read in the source code: set both before the app serves real clients. Changing
+either invalidates every cookie signed with the old one, so existing sessions end.
+
+`VERIFICATION_CODE_SECRET` has no placeholder: when it is unset or shorter than 32 characters, the API, the worker and
+the seeder stop at startup with an `AppConfigError`. Changing it invalidates every code still pending, so those users
+must request a new one.
+
+In production, inject all three the way section 3.2 injects the JWT keys.
 
 ### 3.4 APP_NAME, container names and Redis keys
 
@@ -414,7 +420,8 @@ Steps:
 
 1. Create the env files (section 3.1): `.env.production` for the services, and `.env` for `APP_NAME`.
 
-2. In `.env.production`, fill in `COOKIE_SECRET`, `SESSION_SECRET` (section 3.3), `JWT_PRIVATE_KEY` and
+2. In `.env.production`, fill in `COOKIE_SECRET`, `SESSION_SECRET`, `VERIFICATION_CODE_SECRET` (section 3.3),
+   `JWT_PRIVATE_KEY` and
    `JWT_PUBLIC_KEY` (section 3.2). Then set the app's database users:
 
    | Variable                                         | Value                                                                                           |
@@ -945,7 +952,8 @@ All in the platform's folder.
 
 ## 6. Production checklist
 
-- [ ] The JWT keys, `COOKIE_SECRET` and `SESSION_SECRET` are injected at deploy time (sections 3.2 and 3.3), and
+- [ ] The JWT keys, `COOKIE_SECRET`, `SESSION_SECRET` and `VERIFICATION_CODE_SECRET` are injected at deploy time
+      (sections 3.2 and 3.3), and
       differ from every other environment's.
 - [ ] The sample passwords from the `secrets/*.example` templates are replaced (section 5.2, step 3).
 - [ ] TLS ends in front of the app: nginx (section 5.3), a load balancer, or the platform's gateway (section 5.5).

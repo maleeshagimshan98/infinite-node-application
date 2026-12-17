@@ -86,7 +86,8 @@ gets `DUPLICATE_KEY` → `ALREADY_EXISTS` (400).
   §8.1), and the current default is never unset on its own (`INVALID_OPERATION`)
 - the current unique indexes → `users.email`, `roles.name`, `roles.default` (partial), `resources.name`,
   `user-groups.name`, `user-groups.default` (partial), `email_verification_codes.email` (partial,
-  `status: 'pending'`), `password_reset_codes.email` (partial, `status: 'active'`), `login_records.token`
+  `status: 'pending'`), `email_verification_codes.user_id` (partial, `status: 'pending', purpose: 'email_change'`),
+  `password_reset_codes.email` (partial, `status: 'active'`), `login_records.token`
 - after adding or changing an index → `npm run db:indexes:check` (audits only, changes nothing), then
   `npm run db:indexes`. It changes nothing when it finds duplicates (exit 1; email paths compare normalized, §5.5);
   otherwise it normalizes the stored emails it reported, backfills `__v: 0` and builds missing indexes. It never

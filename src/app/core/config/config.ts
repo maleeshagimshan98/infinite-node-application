@@ -2,11 +2,11 @@
  * Copyright - 2025 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
  */
 
+import { appConfig, type IAppConfig } from '@/app/core/config/app/app.config';
+
 import { serverConfig } from './server.config';
 import { coreMiddlewareConfig } from '../middleware/middleware.config';
-import { appConfig } from './app.config';
 
-import type { IAppConfig } from './app.config';
 import type { ServerConfig } from './server.config';
 
 export type INodeApplicationConfig = {
@@ -22,6 +22,7 @@ export type INodeApplicationConfig = {
  *
  * @returns {INodeApplicationConfig} The application configuration.
  * @throws {Error} when an SSL key or certificate file cannot be read.
+ * @throws {AppConfigError} when `VERIFICATION_CODE_SECRET` is unset or shorter than 32 characters.
  */
 export const configLoader: () => INodeApplicationConfig = () => {
   return {

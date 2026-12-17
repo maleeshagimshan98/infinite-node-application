@@ -24,13 +24,14 @@ const stored: INewEmailVerificationCodeSchema & { _id: Types.ObjectId } = {
   status: 'pending',
   purpose: 'email_change',
   valid_till: VALID_TILL,
+  failed_attempts: 2,
 };
 
 describe('EmailVerificationCodeMapper', () => {
   const mapper = new EmailVerificationCodeMapper();
 
   describe('toDomain', () => {
-    it('maps a stored code, turning the ObjectIds into strings and keeping its purpose', () => {
+    it('maps a stored code, turning the ObjectIds into strings and keeping its purpose and failed attempts', () => {
       const code = mapper.toDomain(stored);
 
       expect(code).toBeInstanceOf(EmailVerificationCode);
@@ -42,6 +43,7 @@ describe('EmailVerificationCodeMapper', () => {
         status: 'pending',
         purpose: 'email_change',
         valid_till: VALID_TILL,
+        failed_attempts: 2,
       });
     });
 
@@ -57,6 +59,23 @@ describe('EmailVerificationCodeMapper', () => {
       delete unversioned.__v;
 
       expect(() => mapper.toDomain(unversioned)).toThrow(PersistanceError);
+    });
+  });
+
+  describe('toPersistence', () => {
+    it('writes the failed attempts of a stored code, and never its version key', () => {
+      const document = mapper.toPersistence(mapper.toDomain(stored));
+
+      expect(document).toMatchObject({ _id: new Types.ObjectId(CODE_ID), failed_attempts: 2 });
+      expect(document).not.toHaveProperty('__v');
+    });
+
+    it('leaves failed attempts out of a filter that has none', () => {
+      expect(mapper.toFilter({ user_id: USER_ID, status: 'pending', purpose: 'email_change' })).toEqual({
+        user_id: new Types.ObjectId(USER_ID),
+        status: 'pending',
+        purpose: 'email_change',
+      });
     });
   });
 });

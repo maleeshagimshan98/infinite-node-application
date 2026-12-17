@@ -23,6 +23,8 @@ export interface INewEmailVerificationCodeSchema {
   purpose?: EmailVerificationCodePurpose;
   valid_till: Date;
   verified_at?: Date;
+  // Wrong codes presented so far; the code expires at MAX_FAILED_ATTEMPTS (domain/auth/service/verification-code.ts).
+  failed_attempts: number;
 }
 
 export const EmailVerificationCodeSchema = new Schema<INewEmailVerificationCodeSchema>(
@@ -35,12 +37,20 @@ export const EmailVerificationCodeSchema = new Schema<INewEmailVerificationCodeS
     purpose: { type: String, enum: ['signup', 'email_change'], required: true },
     valid_till: { type: Date, required: true },
     verified_at: { type: Date },
+    failed_attempts: { type: Number, required: true, default: 0, min: 0 },
   },
   { timestamps: true },
 );
 
 // At most one pending code per email, whatever its purpose: issuing a new code expires the pending one first.
 EmailVerificationCodeSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { status: 'pending' } });
+
+// At most one pending email change code per user: useEmailChangeCode finds it by user alone, without the code's value.
+// Issuing a new one expires the pending one first.
+EmailVerificationCodeSchema.index(
+  { user_id: 1 },
+  { unique: true, partialFilterExpression: { status: 'pending', purpose: 'email_change' } },
+);
 
 export const EmailVerificationCodeModel = model<INewEmailVerificationCodeSchema>(
   'email_verification_code',

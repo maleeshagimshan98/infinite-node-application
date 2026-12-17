@@ -4,8 +4,9 @@
 # Setup (step by step: Docs/guides/Deployment_Guide.md, section 5.2):
 #   1. cp .env.example .env               Compose uses its APP_NAME (container and image names)
 #      cp .env.example .env.production    the services load this one
-#   2. In .env.production, fill in COOKIE_SECRET, SESSION_SECRET, JWT_PRIVATE_KEY, JWT_PUBLIC_KEY and the app's
-#      database users (MONGODB_USERNAME / MONGODB_PASSWORD, REDIS_SERVER_USERNAME / REDIS_SERVER_PASSWORD).
+#   2. In .env.production, fill in COOKIE_SECRET, SESSION_SECRET, VERIFICATION_CODE_SECRET, JWT_PRIVATE_KEY,
+#      JWT_PUBLIC_KEY and the app's database users (MONGODB_USERNAME / MONGODB_PASSWORD, REDIS_SERVER_USERNAME /
+#      REDIS_SERVER_PASSWORD).
 #   3. Create ./secrets from its *.example templates, and the MongoDB keyfile:
 #        openssl rand -base64 -out secrets/mongodb/keyfile 756
 #   4. npm run docker:deploy              (docker compose up -d --build)

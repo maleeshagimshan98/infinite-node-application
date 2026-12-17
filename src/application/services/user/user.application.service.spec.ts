@@ -39,6 +39,7 @@ const APP_METADATA: IAppMetadata = {
   url: 'http://localhost:3000',
   port: '3000',
   environment: 'test',
+  verificationCodeSecret: 'test-verification-code-secret-0123456789abcdef',
 };
 
 /**

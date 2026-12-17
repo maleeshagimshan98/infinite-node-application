@@ -186,7 +186,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/verify-email?email=test@example.com&code=abc123xyz",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/verify-email?email=test@example.com&code=123456",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "verify-email"],
               "query": [
@@ -196,7 +196,7 @@
                 },
                 {
                   "key": "code",
-                  "value": "abc123xyz"
+                  "value": "123456"
                 }
               ]
             },
@@ -429,7 +429,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"test@example.com\",\n  \"verification_code\": \"abc123xyz\",\n  \"password\": \"NewSecurePassword123!\",\n  \"password_confirmation\": \"NewSecurePassword123!\"\n}"
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"verification_code\": \"123456\",\n  \"password\": \"NewSecurePassword123!\",\n  \"password_confirmation\": \"NewSecurePassword123!\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/{{apiPrefix}}/auth/reset-password",
@@ -745,7 +745,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"abc123xyz\"\n}"
+              "raw": "{\n  \"code\": \"123456\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/{{apiPrefix}}/users/{{userId}}/email-change/verify",

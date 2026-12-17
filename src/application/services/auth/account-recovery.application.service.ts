@@ -113,14 +113,15 @@ export class AccountRecoveryApplicationService extends BaseApplicationService {
   /**
    * Reset a user's password with a reset code they received by email, in one transaction that also revokes every
    * active session of the user. Once it commits, the revoked sessions are dropped from the cache, so none of them
-   * validates again.
+   * validates again. A wrong code is counted on the active code (it expires at the 5th), the transaction commits that
+   * count, and only then is NOT_FOUND thrown: the password and the sessions stay as they were.
    *
    * @param {string} email - The user's email.
    * @param {string} verificationCode - The reset code.
    * @param {string} newPassword - The new password.
    * @returns {Promise<void>}
-   * @throws {DomainServiceError} NOT_FOUND when the reset code or the user doesn't exist, or the reset code or a login
-   * record is deleted while it is being written.
+   * @throws {DomainServiceError} NOT_FOUND when the address has no active reset code, `verificationCode` doesn't
+   * match it, the user doesn't exist, or the reset code or a login record is deleted while it is being written.
    * @throws {DomainServiceError} VALIDATION_ERROR when the reset code has expired.
    * @throws {DomainServiceError} CONFLICT when the reset code, the user or a login record changed concurrently.
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
@@ -133,7 +134,9 @@ export class AccountRecoveryApplicationService extends BaseApplicationService {
   async resetPassword(email: string, verificationCode: string, newPassword: string): Promise<void> {
     const revoked = await this.dbTransaction(async ({ session }) => {
       // The code is checked first, so a wrong or expired code answers the same whether or not the user exists.
-      await this.passwordResetCodeService.useResetCode(email, verificationCode, { session });
+      if (!(await this.passwordResetCodeService.useResetCode(email, verificationCode, { session }))) {
+        return null;
+      }
 
       const user = await this.userService.getByEmail(email, { session });
       if (!user) {
@@ -144,6 +147,12 @@ export class AccountRecoveryApplicationService extends BaseApplicationService {
       await this.userService.update(user.id, { password: newPassword }, undefined, { session });
       return await this.loginService.revokeAllForUser(user.id, { session });
     });
+
+    // A wrong code is answered only after the commit: throwing inside the transaction would roll back the failed
+    // attempt it recorded, and a guesser would never run out of attempts.
+    if (!revoked) {
+      throw new DomainServiceError('Invalid or expired password reset code.', 'NOT_FOUND');
+    }
 
     // After the commit: evicting earlier would let a concurrent read re-trust a row the transaction then revoked.
     await this.loginApplicationService.evictLoginRecords(revoked);

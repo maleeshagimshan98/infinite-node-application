@@ -35,6 +35,7 @@ export class EmailVerificationCodeMapper extends BaseMapper<
       purpose: data.purpose ?? 'signup',
       valid_till: data.valid_till,
       ...(data.verified_at && { verified_at: data.verified_at }),
+      failed_attempts: data.failed_attempts,
     });
   }
 
@@ -51,9 +52,10 @@ export class EmailVerificationCodeMapper extends BaseMapper<
       code: data.code,
       status: data.status,
       valid_till: data.valid_till,
+      failed_attempts: data.failed_attempts,
       // toFilter() (inherited from BaseMapper) calls toPersistence with a partial filter object
       // cast to NewEmailVerificationCode, so user_id/verified_at may genuinely be absent here
-      // (e.g. findOne({ email, code, status }), used by the verify-email flow) — keep these
+      // (e.g. findOne({ email, status, purpose }), used by the verify-email flow) — keep these
       // conditional so an unrelated filter never picks up an incorrect clause, and so
       // toFilter's undefined-stripping works instead of `new Types.ObjectId(undefined)` throwing.
       ...(data.user_id !== undefined && { user_id: new Types.ObjectId(data.user_id) }),

@@ -134,14 +134,16 @@ export class SignupApplicationService extends BaseApplicationService {
 
   /**
    * Verify a user's email with the signup code sent to it, in one transaction: use the code, then activate the
-   * account. An account that is already active keeps its status.
+   * account. An account that is already active keeps its status. A wrong code is counted on the pending code (it
+   * expires at the 5th), the transaction commits that count, and only then is NOT_FOUND thrown.
    *
    * @param {string} email - The user's email.
    * @param {string} code - The raw verification code presented by the user.
    * @returns {Promise<void>}
-   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email, no matching pending signup code
-   * is found (a code issued for an email change doesn't count), or the code or the user is deleted concurrently.
-   * @throws {DomainServiceError} VALIDATION_ERROR when the matching code has expired.
+   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email, the user has no pending signup
+   * code (a code issued for an email change doesn't count), `code` doesn't match it, or the code or the user is
+   * deleted concurrently.
+   * @throws {DomainServiceError} VALIDATION_ERROR when the pending signup code has expired.
    * @throws {DomainServiceError} CONFLICT when the code or the user changed concurrently (e.g. a concurrent
    * verification).
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
@@ -152,13 +154,15 @@ export class SignupApplicationService extends BaseApplicationService {
    * transaction.
    */
   async verifyEmail(email: string, code: string): Promise<void> {
-    await this.dbTransaction(async ({ session }) => {
+    const verified = await this.dbTransaction(async ({ session }) => {
       const user = await this.userService.getByEmail(email, { session });
       if (!user) {
         throw new DomainServiceError(`The User with the email equal to ${email} could not be found.`, 'NOT_FOUND');
       }
 
-      await this.emailVerificationCodeService.useSignupCode(user.email, code, { session });
+      if (!(await this.emailVerificationCodeService.useSignupCode(user.email, code, { session }))) {
+        return false;
+      }
 
       if (!user.isActive()) {
         user.activate();
@@ -166,17 +170,25 @@ export class SignupApplicationService extends BaseApplicationService {
         // present in the payload, and `user.password` here already holds the stored hash.
         await this.userService.update(user.id, { status: user.status }, undefined, { session });
       }
+      return true;
     });
+
+    // A wrong code is answered only after the commit: throwing inside the transaction would roll back the failed
+    // attempt it recorded, and a guesser would never run out of attempts.
+    if (!verified) {
+      throw new DomainServiceError(`Invalid or expired email verification code for ${email}.`, 'NOT_FOUND');
+    }
   }
 
   /**
    * Issue a fresh signup code for a registered user whose email isn't verified yet, in one transaction, then email
-   * it to their address once it commits. The user must still have a pending signup code.
+   * it to their address once it commits. The user must still have a pending signup code, or one that used up its
+   * attempts.
    *
    * @param {string} email - The user's email.
    * @returns {Promise<void>}
-   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email, the user has no pending signup
-   * code, or a pending code is deleted concurrently.
+   * @throws {DomainServiceError} NOT_FOUND when no user exists with the given email, the user has neither a pending
+   * signup code nor one that used up its attempts, or a pending code is deleted concurrently.
    * @throws {DomainServiceError} INVALID_OPERATION when the user's email is already verified.
    * @throws {DomainServiceError} CONFLICT when a pending code changed concurrently while it was expired.
    * @throws {DomainServiceError} ALREADY_EXISTS when a concurrent resend issued a new pending code first.

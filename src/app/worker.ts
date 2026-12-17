@@ -10,7 +10,7 @@ import { InfrastructureManager } from '@/infrastructure/infrastructure.manager';
 import type { IInfrastructureManager } from '@/application/interfaces/infrastructure/infrastructure-manager.interface';
 import type { IWorker } from '@/application/interfaces/worker/worker.interface';
 
-import { appConfig } from './core/config/app.config';
+import { appConfig } from './core/config/app/app.config';
 import { autoRegisterWorkerComponents, container, registerAppMetadata } from './core/service.container';
 import { ShutdownPriority } from './core/shutdown/shutdown-priority.enum';
 import { otelSdk } from './core/telemetry/instrumentation';
@@ -73,6 +73,12 @@ class InfiniteNodeWorker {
    */
   private workers: IWorker[] = [];
 
+  /**
+   * Build the worker: its infrastructure manager, and `appMetadata` in the container. Nothing starts until `start()`.
+   *
+   * @param {ShutdownManager} [shutdownManager] - Optional shutdown manager for graceful shutdown
+   * @throws {AppConfigError} when `VERIFICATION_CODE_SECRET` is unset or shorter than 32 characters.
+   */
   constructor(shutdownManager?: ShutdownManager) {
     // Read by winstonConfig() when initForWorker() builds the logger: the worker writes to its own log files.
     process.env.INSTANCE_TYPE = 'WORKER';

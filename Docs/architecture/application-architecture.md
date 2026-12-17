@@ -81,7 +81,7 @@ src/
 │   ├── worker.ts                # InfiniteNodeWorker: worker boot sequence, shutdown hooks
 │   └── core/
 │       ├── service.container.ts # The Awilix container and the auto-registration globs
-│       ├── config/              # load-env.ts, app.config.ts, server.config.ts, config.ts (app-level only)
+│       ├── config/              # load-env.ts, app/app.config.ts (application settings), server.config.ts, config.ts
 │       ├── telemetry/           # instrumentation.ts (OpenTelemetry NodeSDK), otel.config.ts
 │       ├── middleware/          # The core middleware chain; rate-limit/ holds the rate-limit store (Redis, with memory failover)
 │       ├── shutdown/            # ShutdownManager, priorities, signal and process error handlers
@@ -122,7 +122,7 @@ dependency by its **parameter name** (§4.2). Registrations come from three plac
 
 | Source                      | Registered                                                                                                                                          | When                      |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| By hand                     | `httpServer`, `expressServer` (API only), `appMetadata`                                                                                             | Before infrastructure     |
+| By hand                     | `httpServer`, `expressServer` (API only), `appMetadata` (application metadata and settings)                                                         | Before infrastructure     |
 | `InfrastructureManager`     | `database_mapper`, `cache`, `queue`, `logger`, `emailService`, `pushNotification`, `storage`, `httpClient`, `socket` (API only), then `healthCheck` | Boot, step 1              |
 | Auto-registration (by glob) | Every default export in the files below, as a singleton                                                                                             | Once infrastructure is up |
 
@@ -155,10 +155,12 @@ only the libraries loaded after it.
    production the launcher injects the variables (Compose `env_file`, pm2, ECS).
 2. **`instrumentation`** starts the OpenTelemetry NodeSDK with the auto-instrumentations (section 11).
 3. **`new ShutdownManager({ timeout: 15000 })`**, then **`new InfiniteNodeApplication(routes, shutdownManager)`**:
+   - loads the configuration (`configLoader()`). An invalid application setting, such as an unset
+     `VERIFICATION_CODE_SECRET`, throws `AppConfigError`, and the process exits with code 1;
    - creates the Express app and an HTTP server around it, and tracks open connections;
    - registers the shutdown hooks (below);
-   - registers `httpServer`, `expressServer` and `appMetadata` in the container. The socket driver needs
-     `httpServer`, so this happens before infrastructure.
+   - registers `httpServer`, `expressServer` and `appMetadata` (application metadata and settings) in the
+     container. The socket driver needs `httpServer`, so this happens before infrastructure.
 
    Nothing is initialized yet, and the port is still closed.
 4. **Signal and process error handlers**, then **`start()`**, which runs `init()`:

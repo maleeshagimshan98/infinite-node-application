@@ -1,7 +1,7 @@
 import type { Schema } from 'express-validator';
 
 /**
- * Validate a reset-password request: email, reset code, and the new password with its confirmation.
+ * Validate a reset-password request: email, the 6-digit reset code, and the new password with its confirmation.
  *
  * @returns {Schema} The express-validator schema.
  */
@@ -11,7 +11,10 @@ export const resetPasswordValidator = (): Schema => {
       isEmail: true,
     },
     verification_code: {
-      notEmpty: true,
+      trim: true,
+      isString: true,
+      matches: { options: /^\d{6}$/ },
+      errorMessage: 'The code must be 6 digits',
     },
     password: {
       notEmpty: true,

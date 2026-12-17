@@ -16,6 +16,8 @@ export interface INewPasswordResetCode {
   code: string;
   valid_till: Date;
   status: PasswordResetCodeStatus;
+  /** Wrong codes presented so far; 0 when left out. */
+  failed_attempts?: number;
 }
 
 export interface IPasswordResetCode extends INewPasswordResetCode {
@@ -30,6 +32,7 @@ export class NewPasswordResetCode extends DomainEntity {
   protected _code: string;
   protected _valid_till: Date;
   protected _status: PasswordResetCodeStatus;
+  protected _failed_attempts: number;
 
   constructor(data: INewPasswordResetCode) {
     super();
@@ -43,6 +46,22 @@ export class NewPasswordResetCode extends DomainEntity {
     this._code = data.code;
     this._valid_till = data.valid_till;
     this._status = data.status;
+    this._failed_attempts =
+      data.failed_attempts === undefined ? 0 : NewPasswordResetCode.checkFailedAttempts(data.failed_attempts);
+  }
+
+  /**
+   * Check a count of failed attempts.
+   *
+   * @param {number} value - The count to check.
+   * @returns {number} The count, unchanged.
+   * @throws {DomainEntityError} When the count is not an integer of 0 or more.
+   */
+  protected static checkFailedAttempts(value: number): number {
+    if (!Number.isInteger(value) || value < 0) {
+      throw new DomainEntityError(`Failed attempts must be an integer of 0 or more, got ${value}`);
+    }
+    return value;
   }
 
   // Getters
@@ -71,6 +90,10 @@ export class NewPasswordResetCode extends DomainEntity {
 
   get status(): PasswordResetCodeStatus {
     return this._status;
+  }
+
+  get failed_attempts(): number {
+    return this._failed_attempts;
   }
 
   // Setters
@@ -140,6 +163,24 @@ export class PasswordResetCode extends NewPasswordResetCode {
   }
 
   /**
+   * Count a wrong code presented for this reset code. The code expires once the count reaches `maxAttempts`, so it
+   * can never be used after that, even with the right value.
+   *
+   * @param {number} maxAttempts - How many wrong codes the reset code accepts.
+   * @returns {void}
+   * @throws {DomainEntityError} When the code is not active.
+   */
+  recordFailedAttempt(maxAttempts: number): void {
+    if (this._status !== 'active') {
+      throw new DomainEntityError('Password reset code is not active');
+    }
+    this._failed_attempts += 1;
+    if (this._failed_attempts >= maxAttempts) {
+      this._status = 'expired';
+    }
+  }
+
+  /**
    * Cancel the reset code, superseding it regardless of its current status.
    *
    * @returns {void}
@@ -148,3 +189,5 @@ export class PasswordResetCode extends NewPasswordResetCode {
     this._status = 'cancelled';
   }
 }
+
+export default PasswordResetCode;

@@ -35,6 +35,7 @@ const APP_METADATA: IAppMetadata = {
   url: 'http://localhost:3000',
   port: '3000',
   environment: 'test',
+  verificationCodeSecret: 'test-verification-code-secret-0123456789abcdef',
 };
 const HOUR_MS = 60 * 60 * 1000;
 const SESSION = 'session-1';

@@ -4,6 +4,7 @@
 
 import { NewEmail } from '@/domain/app/email/models/email';
 import { assertAllowed } from '@/domain/app/policies/rbac-policy/assert-allowed';
+import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import type { EmailVerificationCodeService } from '@/domain/auth/service/email-verification-code.service';
 import type { User } from '@/domain/user/models/user';
 import type { UserService } from '@/domain/user/service/user.service';
@@ -64,8 +65,8 @@ export class EmailChangeApplicationService extends BaseApplicationService {
    * @throws {DomainServiceError} USER_PERMISSION_ERROR when the user is not the caller.
    * @throws {DomainServiceError} VALIDATION_ERROR when the id is malformed, the current password is missing or wrong,
    * or the new address is the current one.
-   * @throws {DomainServiceError} ALREADY_EXISTS when a user has the new address, or another user already has a
-   * pending code for it.
+   * @throws {DomainServiceError} ALREADY_EXISTS when a user has the new address, another user already has a pending
+   * code for it, or a concurrent request issued a pending email change code for the user first.
    * @throws {DomainServiceError} CONFLICT when a pending code is concurrently changed while it is expired.
    * @throws {DomainServiceError} INFRASTRUCTURE_ERROR when the database fails.
    * @throws {InfrastructureError} CONNECTION_ERROR when the database cannot be reached while running or committing
@@ -91,14 +92,15 @@ export class EmailChangeApplicationService extends BaseApplicationService {
 
   /**
    * Confirm a change of the caller's own email with the code sent to the new address, in one transaction: use the
-   * code, then switch the email.
+   * code, then switch the email. A wrong code is counted on the pending code (it expires at the 5th), the transaction
+   * commits that count, and only then is NOT_FOUND thrown: the email stays as it was.
    *
    * @param {string} id - The id of the user whose email changes.
    * @param {string} code - The code the caller received at the new address.
    * @param {User} caller - The user making the request.
    * @returns {Promise<User>} The user, with the new email and its new version.
    * @throws {DomainServiceError} NOT_FOUND when no user exists with the given id, the caller has no pending email
-   * change code matching `code`, or the code or the user is deleted concurrently.
+   * change code, `code` doesn't match it, or the code or the user is deleted concurrently.
    * @throws {DomainServiceError} USER_PERMISSION_ERROR when the user is not the caller.
    * @throws {DomainServiceError} VALIDATION_ERROR when the id is malformed, the code has expired, or the user's role or
    * user group no longer exists.
@@ -111,15 +113,25 @@ export class EmailChangeApplicationService extends BaseApplicationService {
    * transaction.
    */
   async confirm(id: string, code: string, caller: User): Promise<User> {
-    return await this.dbTransaction(async ({ session }) => {
+    const updated = await this.dbTransaction(async ({ session }) => {
       const user = await this.userService.getById(id, undefined, { session });
       assertAllowed(this.ownerOnlyGate, caller, user, 'User');
       const address = await this.emailVerificationCodeService.useEmailChangeCode(user.id, code, { session });
+      if (address === null) {
+        return null;
+      }
       // No callerId: the own-credential rule refuses the caller's own email through a plain update, not this
       // confirmed change. update() answers ALREADY_EXISTS when another user took the address since the request, and
       // the unique index on users.email backs that check.
       return await this.userService.update(user.id, { email: address }, undefined, { session });
     });
+
+    // A wrong code is answered only after the commit: throwing inside the transaction would roll back the failed
+    // attempt it recorded, and a guesser would never run out of attempts.
+    if (!updated) {
+      throw new DomainServiceError('Invalid or expired email change code.', 'NOT_FOUND');
+    }
+    return updated;
   }
 
   /**

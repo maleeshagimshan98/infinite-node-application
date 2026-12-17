@@ -29,6 +29,7 @@ import type { IEmailVerificationCodeRepository } from '@/application/interfaces/
 import type { IRoleRepository } from '@/application/interfaces/repositories/auth/role.repository.interface';
 import type { IUserGroupRepository } from '@/application/interfaces/repositories/user-groups/user-group.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
+import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
 
 import { EmailChangeApplicationService } from './email-change.application.service';
 
@@ -40,6 +41,17 @@ const ADMIN_ID = '65f1a2b3c4d5e6f708192a3d';
 const MISSING_ID = '65f1a2b3c4d5e6f708192a3e';
 const SESSION = 'session-1';
 const HOUR_MS = 60 * 60 * 1000;
+const SECRET = 'test-verification-code-secret-0123456789abcdef';
+const CODE = '123456';
+const WRONG_CODE = '654321';
+const APP_METADATA: IAppMetadata = {
+  name: 'test-app',
+  version: '1.0.0',
+  url: 'http://localhost:3000',
+  port: '3000',
+  environment: 'test',
+  verificationCodeSecret: SECRET,
+};
 
 /**
  * Build a mocked repository with every base method stubbed.
@@ -63,7 +75,7 @@ function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepos
  * Build a stored email change code of the user USER_ID.
  *
  * @param {number} validForMs - How long the code stays valid from now; negative when expired.
- * @returns {EmailVerificationCode} The pending code for `new@example.com`, whose raw value is `code-1`.
+ * @returns {EmailVerificationCode} The pending code for `new@example.com`, whose raw value is `CODE`.
  */
 function changeCode(validForMs: number): EmailVerificationCode {
   return new EmailVerificationCode({
@@ -71,7 +83,7 @@ function changeCode(validForMs: number): EmailVerificationCode {
     version: 0,
     user_id: USER_ID,
     email: 'new@example.com',
-    code: hashCode('code-1'),
+    code: hashCode(CODE, SECRET),
     status: 'pending',
     purpose: 'email_change',
     valid_till: new Date(Date.now() + validForMs),
@@ -229,7 +241,7 @@ describe('EmailChangeApplicationService', () => {
     service = new EmailChangeApplicationService(
       databaseMapper,
       userService,
-      new EmailVerificationCodeService(codeRepository),
+      new EmailVerificationCodeService(codeRepository, APP_METADATA),
       emailService,
       logger,
       ownerOnlyGate,
@@ -268,9 +280,10 @@ describe('EmailChangeApplicationService', () => {
       const email = emailService.enqueueEmail.mock.calls[0]?.[0];
       expect(email?.to).toEqual(['new@example.com']);
       expect(email?.user_id).toBe(USER_ID);
-      // The email carries the raw code, whose hash is the stored one.
+      // The email carries the raw 6-digit code, whose HMAC is the stored one.
       const rawCode = email?.body.replace('Your email change code is: ', '') ?? '';
-      expect(hashCode(rawCode)).toBe(created?.code);
+      expect(rawCode).toMatch(/^\d{6}$/);
+      expect(hashCode(rawCode, SECRET)).toBe(created?.code);
       expect(userRepository.update).not.toHaveBeenCalled();
       expect(order).toEqual(['code.create', 'commit', 'email']);
     });
@@ -362,12 +375,12 @@ describe('EmailChangeApplicationService', () => {
 
   describe('confirm', () => {
     it('uses the code and switches the email in one transaction, and returns the user', async () => {
-      const changed = await service.confirm(USER_ID, 'code-1', stored(USER_ID, 'jane@example.com'));
+      const changed = await service.confirm(USER_ID, CODE, stored(USER_ID, 'jane@example.com'));
 
       expect(changed.email).toBe('new@example.com');
       expect(changed.version).toBe(5);
       expect(codeRepository.findOne).toHaveBeenCalledWith(
-        { user_id: USER_ID, code: hashCode('code-1'), status: 'pending', purpose: 'email_change' },
+        { user_id: USER_ID, status: 'pending', purpose: 'email_change' },
         undefined,
         { session: SESSION },
       );
@@ -384,10 +397,27 @@ describe('EmailChangeApplicationService', () => {
       expect(order).toEqual(['code.update', 'user.update', 'commit']);
     });
 
-    it('answers NOT_FOUND for a wrong code, and changes no user', async () => {
+    it('counts a wrong code and commits the count, then answers NOT_FOUND, and changes no user', async () => {
+      const thrown = await service
+        .confirm(USER_ID, WRONG_CODE, stored(USER_ID, 'jane@example.com'))
+        .catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(DomainServiceError);
+      expect(thrown).toMatchObject({ type: 'NOT_FOUND' });
+      expect(codeRepository.update).toHaveBeenCalledWith(
+        '65f1a2b3c4d5e6f708192a50',
+        expect.objectContaining({ status: 'pending', failed_attempts: 1 }),
+        { session: SESSION },
+      );
+      expect(userRepository.update).not.toHaveBeenCalled();
+      // The count is committed, so the NOT_FOUND comes after the commit.
+      expect(order).toEqual(['code.update', 'commit']);
+    });
+
+    it('answers NOT_FOUND when the caller has no pending change code, and changes no user', async () => {
       codeRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.confirm(USER_ID, 'wrong-code', stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
+      await expect(service.confirm(USER_ID, CODE, stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
         type: 'NOT_FOUND',
       });
       expect(userRepository.update).not.toHaveBeenCalled();
@@ -396,7 +426,7 @@ describe('EmailChangeApplicationService', () => {
     it('answers VALIDATION_ERROR for an expired code, and writes nothing', async () => {
       codeRepository.findOne.mockResolvedValue(changeCode(-HOUR_MS));
 
-      await expect(service.confirm(USER_ID, 'code-1', stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
+      await expect(service.confirm(USER_ID, CODE, stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
         type: 'VALIDATION_ERROR',
       });
       expectNoSideEffect();
@@ -405,7 +435,7 @@ describe('EmailChangeApplicationService', () => {
     it('answers ALREADY_EXISTS when another user took the address since the request, and changes no user', async () => {
       userRepository.findOne.mockResolvedValue(stored(OTHER_ID, 'new@example.com'));
 
-      await expect(service.confirm(USER_ID, 'code-1', stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
+      await expect(service.confirm(USER_ID, CODE, stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
         type: 'ALREADY_EXISTS',
       });
       expect(userRepository.update).not.toHaveBeenCalled();
@@ -414,7 +444,7 @@ describe('EmailChangeApplicationService', () => {
     it('answers CONFLICT when the code changes while it is used, and changes no user', async () => {
       codeRepository.update.mockRejectedValue(new RepositoryError('stale version', 'VERSION_CONFLICT'));
 
-      await expect(service.confirm(USER_ID, 'code-1', stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
+      await expect(service.confirm(USER_ID, CODE, stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
         type: 'CONFLICT',
       });
       expect(userRepository.update).not.toHaveBeenCalled();
@@ -423,7 +453,7 @@ describe('EmailChangeApplicationService', () => {
     it('answers INFRASTRUCTURE_ERROR when the database fails, and changes no user', async () => {
       codeRepository.findOne.mockRejectedValue(new InfrastructureError('connection lost', 'CONNECTION_ERROR'));
 
-      await expect(service.confirm(USER_ID, 'code-1', stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
+      await expect(service.confirm(USER_ID, CODE, stored(USER_ID, 'jane@example.com'))).rejects.toMatchObject({
         type: 'INFRASTRUCTURE_ERROR',
       });
       expect(userRepository.update).not.toHaveBeenCalled();
@@ -436,7 +466,7 @@ describe('EmailChangeApplicationService', () => {
         throw failure;
       });
 
-      await expect(service.confirm(USER_ID, 'code-1', stored(USER_ID, 'jane@example.com'))).rejects.toBe(failure);
+      await expect(service.confirm(USER_ID, CODE, stored(USER_ID, 'jane@example.com'))).rejects.toBe(failure);
     });
   });
 
@@ -459,7 +489,7 @@ describe('EmailChangeApplicationService', () => {
    * @param {User} caller - The user making the request.
    * @returns {Promise<unknown>} What `confirm` resolves to.
    */
-  const confirm: Operation = (id, caller) => service.confirm(id, 'code-1', caller);
+  const confirm: Operation = (id, caller) => service.confirm(id, CODE, caller);
 
   describe.each<[string, Operation]>([
     ['request', request],

@@ -187,6 +187,7 @@ describe('coreMiddleware rateLimit()', () => {
     url: 'http://localhost:3000',
     port: '3000',
     environment: 'test',
+    verificationCodeSecret: 'test-verification-code-secret-0123456789abcdef',
   };
 
   it("builds the rate limiter's store under the '{APP_NAME}:rl:' key prefix", async () => {

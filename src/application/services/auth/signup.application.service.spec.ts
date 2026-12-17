@@ -12,7 +12,7 @@ import type {
 import { Role } from '@/domain/auth/models/role';
 import { EmailVerificationCodeService } from '@/domain/auth/service/email-verification-code.service';
 import { RoleService } from '@/domain/auth/service/role.service';
-import { hashCode } from '@/domain/auth/service/verification-code';
+import { MAX_FAILED_ATTEMPTS, hashCode } from '@/domain/auth/service/verification-code';
 import { UserReadGate } from '@/domain/app/policies/rbac-policy/user/user-read.gate';
 import { DomainEntityError } from '@/domain/base/domain-entity/domain-entity.error';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
@@ -32,12 +32,24 @@ import type { IEmailVerificationCodeRepository } from '@/application/interfaces/
 import type { IRoleRepository } from '@/application/interfaces/repositories/auth/role.repository.interface';
 import type { IUserGroupRepository } from '@/application/interfaces/repositories/user-groups/user-group.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
+import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
 
 import { SignupApplicationService } from './signup.application.service';
 
 const USER_ID = '65f1a2b3c4d5e6f708192a3b';
 const CODE_ID = '65f1a2b3c4d5e6f708192a50';
 const EMAIL = 'jane@example.com';
+const SECRET = 'test-verification-code-secret-0123456789abcdef';
+const CODE = '123456';
+const WRONG_CODE = '654321';
+const APP_METADATA: IAppMetadata = {
+  name: 'test-app',
+  version: '1.0.0',
+  url: 'http://localhost:3000',
+  port: '3000',
+  environment: 'test',
+  verificationCodeSecret: SECRET,
+};
 const NEW_EMAIL = 'john@example.com';
 const SESSION = 'session-1';
 const HOUR_MS = 60 * 60 * 1000;
@@ -88,7 +100,7 @@ function user(overrides: Partial<IUser> = {}): User {
 }
 
 /**
- * Build a stored pending code, whose raw value is `code-1`.
+ * Build a stored pending code, whose raw value is `CODE`.
  *
  * @param {EmailVerificationCodePurpose} purpose - What the code verifies.
  * @param {number} [validForMs] - How long the code stays valid from now; negative when expired.
@@ -105,7 +117,7 @@ function pendingCode(
     version: 0,
     user_id: USER_ID,
     email,
-    code: hashCode('code-1'),
+    code: hashCode(CODE, SECRET),
     status: 'pending',
     purpose,
     valid_till: new Date(Date.now() + validForMs),
@@ -253,7 +265,7 @@ describe('SignupApplicationService', () => {
 
     service = new SignupApplicationService(
       databaseMapper,
-      new EmailVerificationCodeService(codeRepository),
+      new EmailVerificationCodeService(codeRepository, APP_METADATA),
       new UserService(userRepository, roleRepository, userGroupRepository, new UserReadGate()),
       new UserGroupService(userGroupRepository, userRepository),
       new RoleService(roleRepository, mockRepository(), userRepository),
@@ -295,7 +307,7 @@ describe('SignupApplicationService', () => {
       expect(email?.ttl).toBe(24 * 60 * 60);
       // The email carries the raw code, whose hash is the stored one.
       const rawCode = email?.body.replace('Your verification code is: ', '') ?? '';
-      expect(hashCode(rawCode)).toBe(created?.code);
+      expect(hashCode(rawCode, SECRET)).toBe(created?.code);
       expect(order).toEqual(['user.create', 'code.create', 'commit', 'email']);
     });
 
@@ -387,11 +399,11 @@ describe('SignupApplicationService', () => {
 
   describe('verifyEmail', () => {
     it('uses the signup code, then activates the user, in one transaction', async () => {
-      await expect(service.verifyEmail(' Jane@Example.com ', 'code-1')).resolves.toBeUndefined();
+      await expect(service.verifyEmail(' Jane@Example.com ', CODE)).resolves.toBeUndefined();
 
       expect(userRepository.findOne).toHaveBeenCalledWith({ email: EMAIL }, undefined, { session: SESSION });
       expect(codeRepository.findOne).toHaveBeenCalledWith(
-        { email: EMAIL, code: hashCode('code-1'), status: 'pending', purpose: 'signup' },
+        { email: EMAIL, status: 'pending', purpose: 'signup' },
         {},
         { session: SESSION },
       );
@@ -407,8 +419,24 @@ describe('SignupApplicationService', () => {
       expect(order).toEqual(['code.update', 'user.update', 'commit']);
     });
 
+    it('counts a wrong code and commits the count, then answers NOT_FOUND, and activates no user', async () => {
+      const thrown = await service.verifyEmail(EMAIL, WRONG_CODE).catch((e: unknown) => e);
+
+      expect(thrown).toBeInstanceOf(DomainServiceError);
+      expect(thrown).toMatchObject({ type: 'NOT_FOUND' });
+      expect(codeRepository.update).toHaveBeenCalledTimes(1);
+      expect(codeRepository.update).toHaveBeenCalledWith(
+        CODE_ID,
+        expect.objectContaining({ status: 'pending', failed_attempts: 1 }),
+        { session: SESSION },
+      );
+      expect(userRepository.update).not.toHaveBeenCalled();
+      // The count is committed, so the NOT_FOUND comes after the commit.
+      expect(order).toEqual(['code.update', 'commit']);
+    });
+
     it('answers NOT_FOUND for an unknown email, and writes nothing', async () => {
-      const thrown = await service.verifyEmail('nobody@example.com', 'code-1').catch((e: unknown) => e);
+      const thrown = await service.verifyEmail('nobody@example.com', CODE).catch((e: unknown) => e);
 
       expect(thrown).toBeInstanceOf(DomainServiceError);
       expect(thrown).toMatchObject({ type: 'NOT_FOUND' });
@@ -419,21 +447,21 @@ describe('SignupApplicationService', () => {
     it('refuses an email change code with NOT_FOUND, and activates no user', async () => {
       storeCode(pendingCode('email_change'));
 
-      await expect(service.verifyEmail(EMAIL, 'code-1')).rejects.toMatchObject({ type: 'NOT_FOUND' });
+      await expect(service.verifyEmail(EMAIL, CODE)).rejects.toMatchObject({ type: 'NOT_FOUND' });
       expectNoWrite();
     });
 
     it('answers VALIDATION_ERROR for an expired code, and writes nothing', async () => {
       storeCode(pendingCode('signup', -HOUR_MS));
 
-      await expect(service.verifyEmail(EMAIL, 'code-1')).rejects.toMatchObject({ type: 'VALIDATION_ERROR' });
+      await expect(service.verifyEmail(EMAIL, CODE)).rejects.toMatchObject({ type: 'VALIDATION_ERROR' });
       expectNoWrite();
     });
 
     it('verifies the code of a user who is already active, without writing the user', async () => {
       userRepository.findOne.mockResolvedValue(user({ status: 'active' }));
 
-      await expect(service.verifyEmail(EMAIL, 'code-1')).resolves.toBeUndefined();
+      await expect(service.verifyEmail(EMAIL, CODE)).resolves.toBeUndefined();
 
       expect(codeRepository.update).toHaveBeenCalledWith(CODE_ID, expect.objectContaining({ status: 'verified' }), {
         session: SESSION,
@@ -445,21 +473,21 @@ describe('SignupApplicationService', () => {
     it('answers CONFLICT when the user changes while it is activated', async () => {
       userRepository.update.mockRejectedValue(new RepositoryError('stale version', 'VERSION_CONFLICT'));
 
-      await expect(service.verifyEmail(EMAIL, 'code-1')).rejects.toMatchObject({ type: 'CONFLICT' });
+      await expect(service.verifyEmail(EMAIL, CODE)).rejects.toMatchObject({ type: 'CONFLICT' });
       expect(order).not.toContain('commit');
     });
 
     it('answers INFRASTRUCTURE_ERROR when the database fails, and writes nothing', async () => {
       userRepository.findOne.mockRejectedValue(new InfrastructureError('connection lost', 'CONNECTION_ERROR'));
 
-      await expect(service.verifyEmail(EMAIL, 'code-1')).rejects.toMatchObject({ type: 'INFRASTRUCTURE_ERROR' });
+      await expect(service.verifyEmail(EMAIL, CODE)).rejects.toMatchObject({ type: 'INFRASTRUCTURE_ERROR' });
       expectNoWrite();
     });
 
     it('lets the DomainEntityError of a suspended user through, and activates no user', async () => {
       userRepository.findOne.mockResolvedValue(user({ status: 'suspended' }));
 
-      const thrown = await service.verifyEmail(EMAIL, 'code-1').catch((e: unknown) => e);
+      const thrown = await service.verifyEmail(EMAIL, CODE).catch((e: unknown) => e);
 
       expect(thrown).toBeInstanceOf(DomainEntityError);
       expect(userRepository.update).not.toHaveBeenCalled();
@@ -473,7 +501,7 @@ describe('SignupApplicationService', () => {
         throw failure;
       });
 
-      await expect(service.verifyEmail(EMAIL, 'code-1')).rejects.toBe(failure);
+      await expect(service.verifyEmail(EMAIL, CODE)).rejects.toBe(failure);
     });
   });
 
@@ -501,8 +529,35 @@ describe('SignupApplicationService', () => {
       expect(email?.to).toEqual([EMAIL]);
       expect(email?.user_id).toBe(USER_ID);
       const rawCode = email?.body.replace('Your verification code is: ', '') ?? '';
-      expect(hashCode(rawCode)).toBe(created?.code);
+      expect(hashCode(rawCode, SECRET)).toBe(created?.code);
       expect(order).toEqual(['code.update', 'code.create', 'commit', 'email']);
+    });
+
+    it('gives a new code to a user whose code used up its attempts, which the right code could no longer verify', async () => {
+      const code = pendingCode('signup');
+      // Finds the code only when the filter matches its status and failed attempts, as the query would.
+      codeRepository.findOne.mockImplementation(async (filter) =>
+        filter.purpose === code.purpose &&
+        filter.status === code.status &&
+        (filter.failed_attempts === undefined || filter.failed_attempts === code.failed_attempts)
+          ? code
+          : null,
+      );
+
+      for (let attempt = 0; attempt < MAX_FAILED_ATTEMPTS; attempt++) {
+        await expect(service.verifyEmail(EMAIL, WRONG_CODE)).rejects.toMatchObject({ type: 'NOT_FOUND' });
+      }
+      expect(code.status).toBe('expired');
+      await expect(service.verifyEmail(EMAIL, CODE)).rejects.toMatchObject({ type: 'NOT_FOUND' });
+      expect(userRepository.update).not.toHaveBeenCalled();
+
+      await expect(service.resendVerificationCode(EMAIL)).resolves.toBeUndefined();
+
+      expect(codeRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ email: EMAIL, status: 'pending', purpose: 'signup', failed_attempts: 0 }),
+        { session: SESSION },
+      );
+      expect(emailService.enqueueEmail).toHaveBeenCalledTimes(1);
     });
 
     it('answers NOT_FOUND for an unknown email, and issues and emails nothing', async () => {

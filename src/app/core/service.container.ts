@@ -8,29 +8,49 @@ import { asClass, asFunction, asValue, createContainer } from 'awilix';
 
 import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
 
-import type { IAppConfig } from './config/app.config';
+import type { IAppConfig } from './config/app/app.config';
 
 export const container = createContainer({
   injectionMode: 'CLASSIC',
 });
 
 /**
- * Register the application's metadata in the container as `appMetadata`
+ * The registered `appMetadata`. The secret sits in a private field behind a getter: a getter lives on the prototype,
+ * so `JSON.stringify()`, object spread and logger metadata leave it out even if `appMetadata` is logged.
+ */
+class AppMetadata implements IAppMetadata {
+  readonly name: string;
+  readonly version: string;
+  readonly url: string;
+  readonly port: string;
+  readonly environment: string;
+  readonly #verificationCodeSecret: string;
+
+  constructor(appConfig: IAppConfig) {
+    this.name = appConfig.name;
+    this.version = appConfig.version;
+    this.url = appConfig.baseUrl;
+    this.port = String(appConfig.port);
+    this.environment = appConfig.environment;
+    this.#verificationCodeSecret = appConfig.verificationCodeSecret;
+  }
+
+  get verificationCodeSecret(): string {
+    return this.#verificationCodeSecret;
+  }
+}
+
+/**
+ * Register the application's metadata and settings in the container as `appMetadata`
  *
- * Called by both InfiniteNodeApplication and InfiniteNodeWorker, so a service that takes
- * `appMetadata` resolves in either process.
+ * Called by InfiniteNodeApplication, InfiniteNodeWorker and the seeder, so a service that takes
+ * `appMetadata` resolves in any of them.
  *
  * @param {IAppConfig} appConfig - The application configuration to read the metadata from
  * @returns {void}
  */
 export const registerAppMetadata = (appConfig: IAppConfig): void => {
-  const appMetadata: IAppMetadata = Object.freeze({
-    name: appConfig.name,
-    version: appConfig.version,
-    url: appConfig.baseUrl,
-    port: String(appConfig.port),
-    environment: appConfig.environment,
-  });
+  const appMetadata: IAppMetadata = Object.freeze(new AppMetadata(appConfig));
 
   container.register({
     appMetadata: asValue(appMetadata),

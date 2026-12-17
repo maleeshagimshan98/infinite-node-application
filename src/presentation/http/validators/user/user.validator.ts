@@ -170,16 +170,17 @@ export const emailChangeValidator = (): Schema => {
 };
 
 /**
- * Validate a request to confirm an email change: the code sent to the new address.
+ * Validate a request to confirm an email change: the 6-digit code sent to the new address.
  *
  * @returns {Schema} The express-validator schema.
  */
 export const verifyEmailChangeValidator = (): Schema => {
   return {
     code: {
-      notEmpty: true,
+      trim: true,
       isString: true,
-      errorMessage: 'The code is required',
+      matches: { options: /^\d{6}$/ },
+      errorMessage: 'The code must be 6 digits',
     },
   };
 };

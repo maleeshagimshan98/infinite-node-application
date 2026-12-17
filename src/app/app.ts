@@ -36,9 +36,6 @@ import type { ShutdownManager } from './core/shutdown/shutdown.manager';
 
 const debugLog = debug('server:server');
 
-// .env.<NODE_ENV> is loaded by src/app/core/config/load-env.ts, imported first by src/index.ts
-const config: INodeApplicationConfig = configLoader();
-
 /**
  * InfiniteNodeApplication class
  *
@@ -83,11 +80,17 @@ class InfiniteNodeApplication {
   private readonly routes: Router;
 
   /**
+   * @type {INodeApplicationConfig} config - The application configuration, loaded in the constructor
+   */
+  private readonly config: INodeApplicationConfig;
+
+  /**
    * Constructor for InfiniteNodeApplication
    *
-   * Creates the express server and the HTTP server, registers the shutdown hooks, and registers the servers and the
-   * app metadata in the DI container. Nothing is initialized or mounted yet, and the port stays closed: `start()`
-   * does that.
+   * Loads the configuration, creates the express server and the HTTP server, registers the shutdown hooks, and
+   * registers the servers and the app metadata in the DI container. Nothing is initialized or mounted yet, and the
+   * port stays closed: `start()` does that. The configuration is loaded here, not when the module loads, so an invalid
+   * setting fails through the startup error handling below.
    *
    * @param {Router} routes - The main application router containing all route definitions
    * @param {ShutdownManager} shutdownManager - Optional shutdown manager for graceful shutdown
@@ -96,9 +99,11 @@ class InfiniteNodeApplication {
   constructor(routes: Router, shutdownManager?: ShutdownManager) {
     this.routes = routes;
     try {
+      // .env.<NODE_ENV> is loaded by src/app/core/config/load-env.ts, imported first by src/index.ts
+      this.config = configLoader();
       this.shutdownManager = shutdownManager as ShutdownManager | undefined;
       this.container = container;
-      this.express_server = this.initExpressServer(config);
+      this.express_server = this.initExpressServer(this.config);
       this.httpServer = this.initHttpServer();
       this.trackActiveConnections();
 
@@ -108,7 +113,7 @@ class InfiniteNodeApplication {
       }
 
       this.registerServers();
-      registerAppMetadata(config.app);
+      registerAppMetadata(this.config.app);
 
       this.startupBanner = new StartupBanner(this.createBannerConfig());
       this.startupBanner.printBanner();
@@ -135,8 +140,8 @@ class InfiniteNodeApplication {
       .then(() => {
         this.listen();
         this.startupBanner?.printStartupInfo({
-          appName: config.app.name,
-          serverUrl: config.app.baseUrl,
+          appName: this.config.app.name,
+          serverUrl: this.config.app.baseUrl,
           bindAddress: this.getServerBindString(),
         });
       })
@@ -167,7 +172,7 @@ class InfiniteNodeApplication {
 
     await this.initCoreMiddleware();
     this.express_server.use(scopePerRequest(this.container));
-    this.express_server.use(config.app.apiUrlPrefix, this.routes);
+    this.express_server.use(this.config.app.apiUrlPrefix, this.routes);
 
     // Fallbacks, after every route: a JSON 404 for an unmatched request, then the last-resort error handler.
     this.express_server.use(notFoundMiddleware());
@@ -370,8 +375,8 @@ class InfiniteNodeApplication {
    * @returns {void}
    */
   private listen(): void {
-    this.httpServer.listen(config.app.port);
-    this.httpServer.on('error', (error: NodeJS.ErrnoException) => this.onListenError(error, config.app.port));
+    this.httpServer.listen(this.config.app.port);
+    this.httpServer.on('error', (error: NodeJS.ErrnoException) => this.onListenError(error, this.config.app.port));
     this.httpServer.on('clientError', (error: Error, socket: net.Socket) => this.onClientError(error, socket));
     this.httpServer.on('listening', () => this.onListening());
     // this.express_server.listen(); TODO - CHECK

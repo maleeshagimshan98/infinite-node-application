@@ -130,7 +130,7 @@ export interface IStorage extends IBaseInfrastructureService {
 **Expands:** `CLAUDE.md` §11.1 (step 2)
 **Rule:** Each driver has a `{driver}.config.ts` next to it: an interface extending `IDriverConfig` and a function
 that reads the env vars, applies defaults and returns it. Validate the values there. The factory reads only
-`{NAME}_DRIVER`, and `src/app/core/config/` holds application config only (`app.config.ts`, `server.config.ts`,
+`{NAME}_DRIVER`, and `src/app/core/config/` holds application config only (`app/app.config.ts`, `server.config.ts`,
 `config.ts`, `load-env.ts`), never a service's.
 **Why:** The config travels with the driver it configures, so adding or removing a driver touches one folder. A bad
 value fails startup with a message that names it, instead of failing at the first request.

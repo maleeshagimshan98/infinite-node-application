@@ -211,7 +211,9 @@ file is named after its class (§12.4).
 **Use cases:**
 
 - a worker → also implement `IWorker`; `InfiniteNodeWorker` starts every registration whose name ends in `Worker` (§11.5)
-- app metadata → `appMetadata` (`IAppMetadata`: name, version, url, port, environment) is registered by both processes
+- app metadata → `appMetadata` (`IAppMetadata`: name, version, url, port, environment, verificationCodeSecret) is
+  registered by both processes and the seeder. `appConfig()` (`src/app/core/config/app/`) reads every application
+  setting and throws `AppConfigError` for an invalid one; a new setting goes there and on `IAppMetadata`
 - an RBAC gate (a subclass of `RbacGate`) → give it a constructor with no parameters that calls
   `super(resourceName, action)`. Without one, CLASSIC injection resolves `RbacGate`'s own parameters, and resolving
   the gate fails

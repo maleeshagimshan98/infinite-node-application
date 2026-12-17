@@ -29,6 +29,10 @@ The full list, with what each is for: [Deployment guide, section 2](guides/Deplo
 Every model needs the default data of section 3 before the API is usable. The Docker models seed it for you (their
 one-off `seed` job); the others run `npm run seed` (or `npm run seed:prod`) once, as their steps say.
 
+Every model also needs `VERIFICATION_CODE_SECRET` in the env file it reads: without it the API, the worker and
+`npm run seed` stop at startup
+([Deployment guide, section 3.3](guides/Deployment_Guide.md#33-cookie-session-and-verification-code-secrets)).
+
 ## 3. What gets seeded, and why the order matters
 
 `npm run seed` (dev) / `npm run seed:prod` (compiled `dist/`, used by the Docker `seed` service)
@@ -77,6 +81,7 @@ build` must have already produced `dist/` if you're not using the Docker image's
 | Seeding fails at once with a transaction or session error              | MongoDB isn't a replica set, or `MONGODB_URI` lacks `?replicaSet=rs0`: [Deployment guide, section 7](guides/Deployment_Guide.md#7-troubleshooting) |
 | Role seeder logs `⚠️ No resources found. Please seed resources first.` | Resource seeding failed or was skipped unexpectedly — check the `🔹 Seeding Resources...` log lines above it                                       |
 | Every seeder logs `⏭️ Skipped (Already Exists)`                        | Expected on a re-run — not a failure                                                                                                               |
+| The API, the worker or seeding stops at once with `VERIFICATION_CODE_SECRET must be set to at least 32 characters…` | `VERIFICATION_CODE_SECRET` is unset or shorter than 32 characters in the env file that process reads: [Deployment guide, section 3.3](guides/Deployment_Guide.md#33-cookie-session-and-verification-code-secrets) |
 
 Anything else (starting the app, MongoDB, Redis, Docker, nginx, pm2):
 [Deployment guide, section 7](guides/Deployment_Guide.md#7-troubleshooting).

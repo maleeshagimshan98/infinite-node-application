@@ -218,6 +218,60 @@ describe('Unique indexes', () => {
     });
   });
 
+  describe('email_verification_codes: one pending email change code per user', () => {
+    const repository = new EmailVerificationCodeRepository();
+    const USER_ID = new Types.ObjectId().toString();
+    const code = (
+      email: string,
+      purpose: 'signup' | 'email_change',
+      status: 'pending' | 'expired' = 'pending',
+      userId: string = USER_ID,
+    ): NewEmailVerificationCode =>
+      new NewEmailVerificationCode({
+        user_id: userId,
+        email,
+        code: new Types.ObjectId().toString(),
+        status,
+        purpose,
+        valid_till: VALID_TILL,
+      });
+
+    it('rejects a second pending email change code for the same user, even for another address', async () => {
+      const { fulfilled, reasons } = await race(
+        () => repository.create(code('first@example.com', 'email_change')),
+        () => repository.create(code('second@example.com', 'email_change')),
+      );
+
+      expect(fulfilled).toBe(1);
+      expect(reasons).toEqual([expect.objectContaining({ type: 'DUPLICATE_KEY' })]);
+    });
+
+    it('allows a pending signup code next to a pending email change code of the same user', async () => {
+      await repository.create(code('jane@example.com', 'signup'));
+
+      await expect(repository.create(code('new@example.com', 'email_change'))).resolves.toMatchObject({
+        status: 'pending',
+      });
+    });
+
+    it('allows a pending email change code next to expired ones of the same user', async () => {
+      await repository.create(code('first@example.com', 'email_change', 'expired'));
+      await repository.create(code('second@example.com', 'email_change', 'expired'));
+
+      await expect(repository.create(code('third@example.com', 'email_change'))).resolves.toMatchObject({
+        status: 'pending',
+      });
+    });
+
+    it('allows pending email change codes of different users', async () => {
+      await repository.create(code('first@example.com', 'email_change'));
+
+      await expect(
+        repository.create(code('second@example.com', 'email_change', 'pending', new Types.ObjectId().toString())),
+      ).resolves.toMatchObject({ status: 'pending' });
+    });
+  });
+
   describe('password_reset_codes: one active code per email', () => {
     const repository = new PasswordResetCodeRepository();
     const code = (status: 'active' | 'cancelled'): NewPasswordResetCode =>

@@ -7,10 +7,10 @@ import type { IPasswordResetCodeRepository } from '@/application/interfaces/repo
 
 import { BaseRepository } from '../base/base-repository';
 import { PasswordResetCodeMapper } from './password-reset-code.mapper';
-import { PasswordResetCodeModel, type IPasswordResetCodeSchema } from './password-reset-code.model';
+import { PasswordResetCodeModel, type INewPasswordResetCodeSchema } from './password-reset-code.model';
 
 export class PasswordResetCodeRepository
-  extends BaseRepository<IPasswordResetCodeSchema, PasswordResetCode, NewPasswordResetCode>
+  extends BaseRepository<INewPasswordResetCodeSchema, PasswordResetCode, NewPasswordResetCode>
   implements IPasswordResetCodeRepository
 {
   constructor() {

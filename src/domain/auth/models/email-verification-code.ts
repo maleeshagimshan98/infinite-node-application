@@ -23,6 +23,8 @@ export interface INewEmailVerificationCode {
   purpose: EmailVerificationCodePurpose;
   valid_till: Date;
   verified_at?: Date;
+  /** Wrong codes presented so far; 0 when left out. */
+  failed_attempts?: number;
 }
 
 export interface IEmailVerificationCode extends INewEmailVerificationCode {
@@ -40,6 +42,7 @@ export class NewEmailVerificationCode extends DomainEntity {
   protected _purpose: EmailVerificationCodePurpose;
   protected _valid_till: Date;
   protected _verified_at?: Date;
+  protected _failed_attempts: number;
 
   constructor(data: INewEmailVerificationCode) {
     super();
@@ -58,6 +61,22 @@ export class NewEmailVerificationCode extends DomainEntity {
     if (data.verified_at) {
       this._verified_at = data.verified_at;
     }
+    this._failed_attempts =
+      data.failed_attempts === undefined ? 0 : NewEmailVerificationCode.checkFailedAttempts(data.failed_attempts);
+  }
+
+  /**
+   * Check a count of failed attempts.
+   *
+   * @param {number} value - The count to check.
+   * @returns {number} The count, unchanged.
+   * @throws {DomainEntityError} When the count is not an integer of 0 or more.
+   */
+  protected static checkFailedAttempts(value: number): number {
+    if (!Number.isInteger(value) || value < 0) {
+      throw new DomainEntityError(`Failed attempts must be an integer of 0 or more, got ${value}`);
+    }
+    return value;
   }
 
   // Getters
@@ -98,6 +117,10 @@ export class NewEmailVerificationCode extends DomainEntity {
 
   get verified_at(): Date | undefined {
     return this._verified_at;
+  }
+
+  get failed_attempts(): number {
+    return this._failed_attempts;
   }
 
   // Setters
@@ -173,6 +196,24 @@ export class EmailVerificationCode extends NewEmailVerificationCode {
     }
     this._status = 'verified';
     this._verified_at = new Date();
+  }
+
+  /**
+   * Count a wrong code presented for this code. The code expires once the count reaches `maxAttempts`, so it can
+   * never be used after that, even with the right value.
+   *
+   * @param {number} maxAttempts - How many wrong codes the code accepts.
+   * @returns {void}
+   * @throws {DomainEntityError} When the code is not pending.
+   */
+  recordFailedAttempt(maxAttempts: number): void {
+    if (this._status !== 'pending') {
+      throw new DomainEntityError('Email verification code is not pending');
+    }
+    this._failed_attempts += 1;
+    if (this._failed_attempts >= maxAttempts) {
+      this._status = 'expired';
+    }
   }
 
   /**

@@ -108,8 +108,9 @@ changed status twice would keep a stale `sent_on` or `error_message`.
 
 **Rule:** `markSent()` / `markFailed()` empty the body, and the entity rejects a sent or failed email that still has
 one. The body and `error_message` never leave the API: `EmailLogController.toSafeEmail()` drops both.
-**Why:** The body can hold one-time codes that signup stores only as SHA-256 hashes. `error_message` is the raw
-transport error, which can carry hosts and driver details (`CLAUDE.md` §9.4).
+**Why:** The body can hold one-time codes (email verification, email change, password reset) that are stored only
+as HMACs keyed with `VERIFICATION_CODE_SECRET`. `error_message` is the raw transport error, which can carry hosts and
+driver details (`CLAUDE.md` §9.4).
 **Use cases:**
 
 - the queued job holds a copy of the body until it finishes → finished jobs are deleted (`removeOnComplete` /

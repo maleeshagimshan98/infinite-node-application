@@ -2,7 +2,7 @@ import path from 'path';
 
 import dotenv from 'dotenv';
 
-import { appConfig } from '@/app/core/config/app.config';
+import { appConfig } from '@/app/core/config/app/app.config';
 import { container, autoRegisterApplicationComponents, registerAppMetadata } from '@/app/core/service.container';
 import { InfrastructureManager } from '@/infrastructure/infrastructure.manager';
 
@@ -17,6 +17,8 @@ import { seedRoles } from './role.seeder';
  * Database connection is handled by DatabaseMapperService, one of the registered infra services.
  *
  * @returns {Promise<void>}
+ * @throws {AppConfigError} when `VERIFICATION_CODE_SECRET` is unset or shorter than 32 characters, rethrown after
+ * logging.
  * @throws {Error} whatever building the infrastructure services or registering the components threw (e.g. an
  * InfrastructureError DRIVER_ERROR), rethrown after logging.
  */
@@ -25,7 +27,8 @@ async function initializeServices(): Promise<void> {
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log('🔧 Initializing Service Container...');
 
-    // The API and the worker register `appMetadata` too: services such as LoginApplicationService take it.
+    // The API and the worker register `appMetadata` too: services such as LoginApplicationService take it, and the
+    // code services read its verificationCodeSecret when register() issues a signup code.
     registerAppMetadata(appConfig());
 
     // Register infrastructure services (logger, cache, email, database mapper, etc.). Uses

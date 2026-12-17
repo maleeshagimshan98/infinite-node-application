@@ -147,7 +147,7 @@ short version.
   1.  Loads dotenv from .env.{NODE_ENV}
   2.  Loads config via configLoader()
   3.  Creates Express app and HTTP server
-  4.  Registers httpServer, expressServer and appMetadata (name, version, url, port, environment) into Awilix container
+  4.  Registers httpServer, expressServer and appMetadata (name, version, url, port, environment, verificationCodeSecret) into Awilix container
   5.  Initializes infrastructure services (DI) via `InfrastructureManager`: cache, database mapper (Mongoose), queue, socket, storage, email, push notification, http client, logger
   6.  Builds middleware stack (cookie-parser, session, CORS, helmet, rate-limit with Redis store, morgan, JSON, urlencoded, content-type, request logger)
   7.  Mounts /health, /health/live, /health/ready
@@ -158,7 +158,7 @@ short version.
 
 Located in src/app/core/config:
 
-- app.config.ts: App meta, baseUrl, apiUrlPrefix, port
+- app/app.config.ts: App meta, baseUrl, apiUrlPrefix, port, and VERIFICATION_CODE_SECRET (required; AppConfigError when unset or shorter than 32 characters)
 - server.config.ts: SSL flags and certs (optional)
 - middleware.config.ts: Builds middleware options from env; rate-limit uses a Redis store wired via the DI container (cache)
 - service/\*: Each service has a strongly-typed config structure (cache, db, mongoose, queue, socket, storage, email, push notification, logging)
