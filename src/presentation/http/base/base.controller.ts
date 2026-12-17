@@ -95,9 +95,9 @@ class BaseController {
   }
 
   /**
-   * Generates a generic API response for an infrastructure exception; its message is never exposed to the client.
+   * Generate a generic API response for an infrastructure exception; its message is never exposed to the client.
    *
-   * @param {InfrastructureError} infrastructureException The infrastructure exception to handle.
+   * @param {InfrastructureError} infrastructureException - The infrastructure exception to handle.
    * @returns {APIResponse} The corresponding API response.
    */
   protected getInfrastructureErrorResponse(infrastructureException: InfrastructureError): APIResponse {
@@ -105,9 +105,9 @@ class BaseController {
   }
 
   /**
-   * Generates an API response based on the type of service exception.
+   * Generate an API response based on the type of service exception.
    *
-   * @param {DomainServiceError} serviceException The service exception to handle.
+   * @param {DomainServiceError} serviceException - The service exception to handle.
    * @returns {APIResponse} The corresponding API response.
    */
   protected getServiceErrorResponse(serviceException: DomainServiceError): APIResponse {
@@ -146,7 +146,7 @@ class BaseController {
   }
 
   /**
-   * Wraps a callback in a try-catch block to handle exceptions.
+   * Wrap a callback in a try-catch block to handle exceptions.
    *
    * @param {() => Promise<APIResponse>} callback - The controller logic that builds the response.
    * @returns {Promise<APIResponse>} The response `callback` built, or the error response for what it threw.
@@ -189,12 +189,13 @@ class BaseController {
   }
 
   /**
-   * Creates a paginator for the given request and total result count.
+   * Create a paginator for the given request and total result count.
    *
-   * @param {Request} request The Express request object.
-   * @param {number} totalResultCount The total number of results available.
+   * @param {Request} request - The Express request object.
+   * @param {number} totalResultCount - The total number of results available.
    * @returns {Paginator} A Paginator instance.
-   * @throws {PaginationException}
+   * @throws {PaginationException} When `page` or `limit` is missing from the query, not a number or not above 0,
+   * when `page` is past the last page of a non-empty result, or when `totalResultCount` is negative.
    */
   public getPaginator(request: Request, totalResultCount: number): Paginator {
     if (!request.query.page) {
@@ -228,7 +229,7 @@ class BaseController {
   }
 
   /**
-   * Extracts and validates a route parameter as a string.
+   * Extract and validate a route parameter as a string.
    *
    * @param {Request} request - The Express request object.
    * @param {string} paramName - The name of the route parameter to extract.

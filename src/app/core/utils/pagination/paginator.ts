@@ -6,6 +6,17 @@ class Paginator {
   private pages: number = 0;
   private offset: number = 0;
 
+  /**
+   * Split `total` results into pages of `resultsPerPage` and select page `current`.
+   *
+   * With no results, it resets to an empty result set and ignores `current` and `resultsPerPage`.
+   *
+   * @param {number} current - The page to select, from 1. Default 1.
+   * @param {number} total - The total number of results.
+   * @param {number} resultsPerPage - The number of results per page. Default 10.
+   * @throws {PaginationException} When `total` is negative, or when `current` is past the last page of a non-empty
+   * result.
+   */
   constructor(current: number = 1, total: number, resultsPerPage: number = 10) {
     if (total < 0) {
       throw new PaginationException('The total number of results must be 0 or a positive integer');
