@@ -22,10 +22,7 @@ import type { IPermission, IResourcePermission } from '@/domain/auth/models/role
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { User, USER_RESOURCE_NAME } from '@/domain/user/models/user';
 import type { ILogger } from '@/application/interfaces';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { ITenantRepository } from '@/application/interfaces/repositories/tenant.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 
@@ -44,24 +41,6 @@ const JANE_TENANT_ID = '65f1a2b3c4d5e6f708192b02';
 // The id the mocked repository gives a created tenant.
 const NEW_TENANT_ID = '65f1a2b3c4d5e6f708192b03';
 const CREATED_AT = new Date('2026-12-01T09:00:00Z');
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Build a populated role from the permissions it grants per resource name.

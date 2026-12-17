@@ -7,6 +7,7 @@ import { Types } from 'mongoose';
 import { Email, NewEmail } from '@/domain/app/email/models/email';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
 import type { IEmailRepository } from '@/application/interfaces/repositories/email/email.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 
 import { EmailLoggerService } from './email-logger.service';
 
@@ -26,18 +27,8 @@ const pendingData = {
  *
  * @returns {jest.Mocked<IEmailRepository>} The mocked repository.
  */
-function mockRepository(): jest.Mocked<IEmailRepository> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    findNewestFirst: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
+function mockEmailRepository(): jest.Mocked<IEmailRepository> {
+  return { ...mockRepository<Email, NewEmail>(), findNewestFirst: jest.fn() };
 }
 
 describe('EmailLoggerService', () => {
@@ -46,7 +37,7 @@ describe('EmailLoggerService', () => {
   let email: Email;
 
   beforeEach(() => {
-    repository = mockRepository();
+    repository = mockEmailRepository();
     service = new EmailLoggerService(repository);
     email = new Email({ ...pendingData, id: '64b7f0c2a1b2c3d4e5f60719', version: 0 });
   });

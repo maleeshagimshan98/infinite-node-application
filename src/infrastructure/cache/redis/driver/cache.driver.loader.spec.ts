@@ -54,7 +54,7 @@ describe('redisDriverLoader', () => {
     mockRedisConfig.mockReturnValue(config);
   });
 
-  it('should create and initialize a RedisDriver instance', async () => {
+  it('creates and initializes a RedisDriver', async () => {
     const driver = await redisDriverLoader();
 
     expect(mockRedisConfig).toHaveBeenCalled();
@@ -68,21 +68,21 @@ describe('redisDriverLoader', () => {
     expect(driver).toBe(mockDriver);
   });
 
-  it('should propagate errors from driver initialization', async () => {
+  it('propagates an error from driver initialization', async () => {
     const initError = new InfrastructureError('Connection failed', 'CONNECTION_ERROR');
     mockDriver.init.mockRejectedValue(initError);
 
     await expect(redisDriverLoader()).rejects.toThrow(InfrastructureError);
-    await expect(redisDriverLoader()).rejects.toThrow('Connection failed');
+    await expect(redisDriverLoader()).rejects.toMatchObject({ type: 'CONNECTION_ERROR' });
   });
 
-  it('should propagate errors from driver construction', async () => {
+  it('propagates an error from driver construction', async () => {
     const constructionError = new InfrastructureError('Invalid configuration', 'DRIVER_ERROR');
     MockedRedisDriver.mockImplementation(() => {
       throw constructionError;
     });
 
     await expect(redisDriverLoader()).rejects.toThrow(InfrastructureError);
-    await expect(redisDriverLoader()).rejects.toThrow('Invalid configuration');
+    await expect(redisDriverLoader()).rejects.toMatchObject({ type: 'DRIVER_ERROR' });
   });
 });

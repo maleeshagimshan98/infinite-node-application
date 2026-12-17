@@ -3,7 +3,9 @@
  */
 
 import { Email } from '@/domain/app/email/models/email';
+import type { NewEmail } from '@/domain/app/email/models/email';
 import type { IEmailRepository } from '@/application/interfaces/repositories/email/email.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
@@ -17,18 +19,8 @@ const EMAIL_ID = '65f1a2b3c4d5e6f708192a3b';
  *
  * @returns {jest.Mocked<IEmailRepository>} The mocked repository.
  */
-function mockRepository(): jest.Mocked<IEmailRepository> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    findNewestFirst: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
+function mockEmailRepository(): jest.Mocked<IEmailRepository> {
+  return { ...mockRepository<Email, NewEmail>(), findNewestFirst: jest.fn() };
 }
 
 /**
@@ -55,7 +47,7 @@ describe('EmailLogService', () => {
   let service: EmailLogService;
 
   beforeEach(() => {
-    repository = mockRepository();
+    repository = mockEmailRepository();
     service = new EmailLogService(repository);
   });
 

@@ -8,7 +8,8 @@ doesn't hold is in `CLAUDE.md` or the file its "Rule files" table names.
 ## 17. Testing
 
 Jest runs every `src/**/*.spec.(ts|js)` file (`jest.config.js`), through `ts-jest`, and `npm test` runs them all.
-`npm run lint` checks specs too, except for the `jsdoc/*` rules (§12.3).
+`npm run lint` checks specs too, except for the `jsdoc/*` rules (§12.3). `npm run build` compiles with
+`tsconfig.build.json`, which leaves the specs, every `test-helpers/` folder and `src/shared/test-utils/` out of `dist/`.
 
 ### 17.1 Put a spec next to the code it tests
 
@@ -28,18 +29,13 @@ mock of an infrastructure service also stubs `serviceName`, `singleton`, `deferr
 flags a mock that misses a method.
 
 ```typescript
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
+
+const userRepository: jest.Mocked<IUserRepository> = mockRepository();
+const emailRepository: jest.Mocked<IEmailRepository> = {
+  ...mockRepository<Email, NewEmail>(),
+  findNewestFirst: jest.fn(),
+};
 
 const cache: jest.Mocked<ICache> = {
   serviceName: jest.fn(() => 'cache' as const),
@@ -53,7 +49,11 @@ const cache: jest.Mocked<ICache> = {
 
 **Use cases:**
 
-- a repository → copy `mockRepository()` from `user.service.spec.ts`; there is no shared helper yet
+- a repository → `mockRepository()` from `src/shared/test-utils/mock-repository.helper.ts`. A repository interface
+  with methods of its own (`IEmailRepository`, `INotificationRepository`) spreads it and adds a `jest.fn()` for each
+  of its own methods
+- a helper that specs in more than one layer need → `src/shared/test-utils/` (§2.1); one only specs of one feature
+  need → a `test-helpers/` folder beside that code
 - a method of a real object the test builds (a domain service under an application service) → `jest.spyOn()`
 - an infrastructure service → a stub driver whose `client()` returns the client, with `jest.spyOn()` on the client's
   methods. Assert the error translation, including that errors which aren't the driver's pass through unchanged
@@ -61,7 +61,8 @@ const cache: jest.Mocked<ICache> = {
 - a library module that an infrastructure class imports → `jest.mock()` of the module, as in
   `bullmq-queue.service.spec.ts`
 
-**Reference:** `src/domain/user/service/user.service.spec.ts`; infrastructure:
+**Reference:** `src/domain/user/service/user.service.spec.ts`; the helper:
+`src/shared/test-utils/mock-repository.helper.ts`; infrastructure:
 `src/infrastructure/cache/redis/redis-cache.service.spec.ts`
 
 ### 17.3 Mock only at the repository and infrastructure boundary

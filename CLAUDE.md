@@ -62,7 +62,7 @@ repository.
 | `npm run dev` / `npm run worker:dev`                 | Type-check, then run the API (`src/index.ts`) / the worker (`src/worker.ts`) with `tsx watch` |
 | `npm run dev:all`                                    | Both processes under pm2, with tsx (`ecosystem.dev.config.js`; pm2 is a dev dependency)       |
 | `npm run start:all`                                  | Build, then run both compiled processes under pm2 (`ecosystem.prod.config.js`)                |
-| `npm run build`                                      | `prettier --write .`, then `tsc` + `tsc-alias` into `dist/`                                   |
+| `npm run build`                                      | `prettier --write .`, then `tsc` + `tsc-alias` into `dist/` with `tsconfig.build.json` (no specs or test helpers) |
 | `npm test`                                           | Jest                                                                                          |
 | `npm run lint` / `npm run lint:fix`                  | ESLint (with Prettier) on `src/`                                                              |
 | `npm run seed` / `npm run seed:clear`                | Seed (or clear) resources, roles, user groups and users                                       |
@@ -130,12 +130,13 @@ src/
 │       ├── models/              # Domain models (+ guards/{model}.guards.ts type guards when needed)
 │       ├── policies/            # Access gates, {name}.gate.ts (app/policies/rbac-policy holds the RBAC gates)
 │       └── service/             # Domain services
-└── infrastructure/
-    ├── core/                    # Driver and circuit-open errors, circuit breaker, driver and factory interfaces
-    ├── persistance/database/    # Mongoose service, repositories/mongoose/{feature}/, seeders/, indexes/
-    ├── cache/ email/ health/ http/ logger/ notification/ push-notification/ queue/ socket/ storage/
-    ├── infrastructure.loader.ts # The list of service factories
-    └── infrastructure.manager.ts
+├── infrastructure/
+│   ├── core/                    # Driver and circuit-open errors, circuit breaker, driver and factory interfaces
+│   ├── persistance/database/    # Mongoose service, repositories/mongoose/{feature}/, seeders/, indexes/
+│   ├── cache/ email/ health/ http/ logger/ notification/ push-notification/ queue/ socket/ storage/
+│   ├── infrastructure.loader.ts # The list of service factories
+│   └── infrastructure.manager.ts
+└── shared/test-utils/           # Helpers shared by specs (mockRepository()); specs only, never built into dist/
 ```
 
 **Request flow:** Route → Controller → [Application service] → Domain service → Repository → MongoDB.
@@ -158,6 +159,9 @@ src/
 - **`infrastructure/`** may import `@/infrastructure/**`, `@/application/interfaces/**` and `@/domain/**` (the models
   it maps). Never `@/presentation/**`; `@/app/core/service.container` only in the seeders and the socket driver
   loader.
+- **`shared/test-utils/`** (helpers that specs share) may import `@/domain/**` and `@/application/interfaces/**`
+  only, so a spec in any layer reaches nothing its own layer may not import. Only specs import it.
+- **specs** (`*.spec.ts`) follow the rule of the folder they sit in, and may also import `@/shared/test-utils/**`.
 
 **Use cases:**
 

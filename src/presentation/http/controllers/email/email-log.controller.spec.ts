@@ -7,8 +7,10 @@ import { once } from 'events';
 import express from 'express';
 
 import { Email } from '@/domain/app/email/models/email';
+import type { NewEmail } from '@/domain/app/email/models/email';
 import { EmailLogService } from '@/domain/app/email/service/email-log.service';
 import type { IEmailRepository } from '@/application/interfaces/repositories/email/email.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
 
 import { EmailLogController } from './email-log.controller';
@@ -50,18 +52,8 @@ const FAILED = new Email({
  *
  * @returns {jest.Mocked<IEmailRepository>} The mocked repository.
  */
-function mockRepository(): jest.Mocked<IEmailRepository> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    findNewestFirst: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
+function mockEmailRepository(): jest.Mocked<IEmailRepository> {
+  return { ...mockRepository<Email, NewEmail>(), findNewestFirst: jest.fn() };
 }
 
 describe('EmailLogController', () => {
@@ -75,7 +67,7 @@ describe('EmailLogController', () => {
     logDebug: jest.fn(),
     logWarn: jest.fn(),
   };
-  const repository = mockRepository();
+  const repository = mockEmailRepository();
   const controller = new EmailLogController(new EmailLogService(repository), repository, logger);
   let server: Server;
   let baseUrl: string;

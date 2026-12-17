@@ -7,10 +7,7 @@ import argon2 from 'argon2';
 import { LoginRecord } from '@/domain/auth/models/login-record';
 import { User } from '@/domain/user/models/user';
 import type { IUser } from '@/domain/user/models/user';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { ILoginRecordRepository } from '@/application/interfaces/repositories/auth/login-record.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 
@@ -18,24 +15,6 @@ import { LoginService } from './login.service';
 
 const USER_ID = '65f1a2b3c4d5e6f708192a3b';
 const PASSWORD = 'correct-password';
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Build an active login record of the test user.

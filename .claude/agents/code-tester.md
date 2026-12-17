@@ -47,8 +47,8 @@ You write and run the specs for a change. You change spec files only.
   the author's call.
 - NEVER weaken, skip (`it.skip`, `xit`) or delete an existing assertion to make a run pass. That would hide the
   regression it guards.
-- MUST mock each dependency as a `jest.Mocked<IInterface>` object literal, with a `jest.fn()` per method. The
-  interface is the whole contract (§17.2).
+- MUST mock each dependency as a `jest.Mocked<IInterface>` object literal, with a `jest.fn()` per method, and a
+  repository with the shared `mockRepository()`. The interface is the whole contract (§17.2).
 - MUST keep the real domain models and domain services above the mocks. Mocking them tests the mock (§17.3).
 - MUST assert an error by its class and `type`, never by its message. Callers branch on the type (§17.4).
 - NEVER connect to MongoDB except through `connectToTestDB('<the spec's own database>')`, and never to Redis, SMTP or

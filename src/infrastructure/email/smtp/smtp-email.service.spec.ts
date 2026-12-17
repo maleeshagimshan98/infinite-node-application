@@ -8,6 +8,7 @@ import type { IEmailJobData } from '@/application/interfaces/infrastructure/emai
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
 import type { IQueue, Job } from '@/application/interfaces/infrastructure/queue.interface';
 import type { IEmailRepository } from '@/application/interfaces/repositories/email/email.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import { Email, NewEmail } from '@/domain/app/email/models/email';
 import { CircuitBreaker } from '@/infrastructure/core/circuit-breaker/circuit-breaker';
 import { CircuitOpenError } from '@/infrastructure/core/errors/circuit-open.error';
@@ -103,18 +104,8 @@ function mockQueue(): jest.Mocked<IQueue> {
  *
  * @returns {jest.Mocked<IEmailRepository>} The mocked repository.
  */
-function mockRepository(): jest.Mocked<IEmailRepository> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    findNewestFirst: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
+function mockEmailRepository(): jest.Mocked<IEmailRepository> {
+  return { ...mockRepository<Email, NewEmail>(), findNewestFirst: jest.fn() };
 }
 
 /**
@@ -161,7 +152,7 @@ function createService(): ITestService {
     queue: { name: QUEUE_NAME, attempts: 3, retryDelay: 1000, backoff: 'exponential' },
   });
   const queue = mockQueue();
-  const repository = mockRepository();
+  const repository = mockEmailRepository();
   const logger = mockLogger();
   const service = new SMTPEmailService(driver, breaker, queue, new EmailLoggerService(repository), logger);
   return { service, breaker, queue, repository, logger };

@@ -14,10 +14,7 @@ import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { User } from '@/domain/user/models/user';
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { ITenantRepository } from '@/application/interfaces/repositories/tenant.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 
@@ -40,24 +37,6 @@ const MISSING_TENANT_ID = '65f1a2b3c4d5e6f708192b09';
 const STORED_VERSION = 3;
 const CREATED_AT = new Date('2026-12-01T09:00:00Z');
 const TRANSACTION = { session: 'session-1' };
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Build a stored tenant at STORED_VERSION.

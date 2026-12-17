@@ -14,10 +14,7 @@ import { User } from '@/domain/user/models/user';
 import type { IUser } from '@/domain/user/models/user';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
 import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { ILoginRecordRepository } from '@/application/interfaces/repositories/auth/login-record.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
@@ -39,24 +36,6 @@ const APP_METADATA: IAppMetadata = {
 };
 const HOUR_MS = 60 * 60 * 1000;
 const SESSION = 'session-1';
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Hash a token the way LoginService does for the login record and the cache key.

@@ -5,10 +5,7 @@
 import { PermissionContextType, Role } from '@/domain/auth/models/role';
 import { Resource } from '@/domain/auth/models/resource';
 import type { IRole, INewResourcePermission } from '@/domain/auth/models/role';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { IRoleRepository } from '@/application/interfaces/repositories/auth/role.repository.interface';
 import type { IResourceRepository } from '@/application/interfaces/repositories/auth/resource.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
@@ -19,24 +16,6 @@ import { RoleService } from './role.service';
 
 const ROLE_ID = '65f1a2b3c4d5e6f708192a3b';
 const DEFAULT_ROLE_ID = '65f1a2b3c4d5e6f708192a3c';
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Build a role as the repository returns it.

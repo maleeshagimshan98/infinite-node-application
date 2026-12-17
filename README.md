@@ -119,7 +119,8 @@ npm start
 
 - dev: Type-check then run `tsx watch` on src/index.ts
 - worker:dev: Type-check then run `tsx watch` on src/worker.ts (BullMQ worker process)
-- build: Prettier format, then `tsc` emit to dist/ and resolve path aliases with `tsc-alias`
+- build: Prettier format, then `tsc` emit to dist/ (`tsconfig.build.json` leaves out specs and test helpers) and
+  resolve path aliases with `tsc-alias`
 - start: node dist/index.js
 - worker:start: node dist/worker.js
 - start:all / dev:all: Run app + worker together via pm2, a dev dependency (dev: `ecosystem.dev.config.js`, runs

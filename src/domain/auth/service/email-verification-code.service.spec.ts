@@ -8,10 +8,7 @@ import type {
 } from '@/domain/auth/models/email-verification-code';
 import { EmailVerificationCode } from '@/domain/auth/models/email-verification-code';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { IEmailVerificationCodeRepository } from '@/application/interfaces/repositories/auth/email-verification-code.repository.interface';
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
@@ -35,24 +32,6 @@ const APP_METADATA: IAppMetadata = {
   environment: 'test',
   verificationCodeSecret: SECRET,
 };
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Build a stored email change code of the user.

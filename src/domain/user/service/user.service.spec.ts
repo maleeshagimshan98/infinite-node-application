@@ -10,10 +10,7 @@ import type { IPermissionContext } from '@/domain/auth/models/role';
 import { User } from '@/domain/user/models/user';
 import { UserGroup } from '@/domain/user/models/user-group';
 import { UserReadGate } from '@/domain/app/policies/rbac-policy/user/user-read.gate';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { IRoleRepository } from '@/application/interfaces/repositories/auth/role.repository.interface';
 import type { IUserGroupRepository } from '@/application/interfaces/repositories/user-groups/user-group.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
@@ -24,24 +21,6 @@ import { UserService } from './user.service';
 
 const { ALL, OWN } = PermissionContextType;
 const USER_ID = '65f1a2b3c4d5e6f708192a3b';
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Build the stored user, at version 4.

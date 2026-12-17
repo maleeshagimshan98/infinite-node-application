@@ -1,4 +1,8 @@
 /**
+ * Copyright - 2026 - Maleesha Gimshan (www.github.com/maleeshagimshan98)
+ */
+
+/**
  * BaseRepository Unit Tests
  *
  * Integration tests for the BaseRepository class using a real MongoDB database.
@@ -59,7 +63,7 @@ describe('BaseRepository', () => {
   });
 
   describe('create', () => {
-    it('should create a new user document in the database', async () => {
+    it('creates a new user document in the database', async () => {
       // Arrange
       const newUser = new NewUser({
         email: 'test@example.com',
@@ -80,7 +84,7 @@ describe('BaseRepository', () => {
       expect(createdUser.ug_id).toBe(newUser.ug_id);
     });
 
-    it('should auto-generate an id for the created document', async () => {
+    it('auto-generates an id for the created document', async () => {
       // Arrange
       const newUser = new NewUser({
         email: 'test2@example.com',
@@ -97,7 +101,7 @@ describe('BaseRepository', () => {
       expect(createdUser.id).toBeDefined();
     });
 
-    it('should set default status to pending_verification if not provided', async () => {
+    it('sets default status to pending_verification if not provided', async () => {
       // Arrange
       const newUser = new NewUser({
         email: 'test3@example.com',
@@ -114,7 +118,7 @@ describe('BaseRepository', () => {
       expect(createdUser.status).toBe('pending_verification');
     });
 
-    it('should fail to create a user with missing required fields', async () => {
+    it('fails to create a user with missing required fields', async () => {
       // Arrange
       const invalidUser = new NewUser({
         email: 'invalid@example.com',
@@ -129,7 +133,7 @@ describe('BaseRepository', () => {
       await expect(userRepository.create(invalidUser)).rejects.toBeInstanceOf(PersistanceError);
     });
 
-    it('should throw a DUPLICATE_KEY RepositoryError when the id already exists', async () => {
+    it('throws a DUPLICATE_KEY RepositoryError when the id already exists', async () => {
       // Arrange
       const data = {
         id: '507f1f77bcf86cd799439022',
@@ -149,7 +153,7 @@ describe('BaseRepository', () => {
       expect(thrown).toMatchObject({ type: 'DUPLICATE_KEY' });
     });
 
-    it('should create multiple users successfully', async () => {
+    it('creates multiple users successfully', async () => {
       // Arrange
       const users = [
         new NewUser({
@@ -179,7 +183,7 @@ describe('BaseRepository', () => {
   });
 
   describe('bulkCreate', () => {
-    it('should create multiple documents in the database', async () => {
+    it('creates multiple documents in the database', async () => {
       // Arrange
       const newUsers = [
         new NewUser({
@@ -215,7 +219,7 @@ describe('BaseRepository', () => {
       expect(createdUsers[2]?.email).toBe('bulk3@example.com');
     });
 
-    it('should auto-generate unique IDs for each created document', async () => {
+    it('auto-generates unique IDs for each created document', async () => {
       // Arrange
       const newUsers = [
         new NewUser({
@@ -244,7 +248,7 @@ describe('BaseRepository', () => {
       expect(uniqueIds.size).toBe(2);
     });
 
-    it('should return domain model instances for each created document', async () => {
+    it('returns domain model instances for each created document', async () => {
       // Arrange
       const newUsers = [
         new NewUser({
@@ -273,7 +277,7 @@ describe('BaseRepository', () => {
       }
     });
 
-    it('should persist all documents and make them findable by ID', async () => {
+    it('persists all documents and makes them findable by ID', async () => {
       // Arrange
       const newUsers = [
         new NewUser({
@@ -304,7 +308,7 @@ describe('BaseRepository', () => {
       }
     });
 
-    it('should handle an empty array and return an empty array', async () => {
+    it('handles an empty array and returns an empty array', async () => {
       // Act
       const createdUsers = await userRepository.bulkCreate([]);
 
@@ -313,7 +317,7 @@ describe('BaseRepository', () => {
       expect(Array.isArray(createdUsers)).toBe(true);
     });
 
-    it('should preserve correct field values for each document', async () => {
+    it('preserves correct field values for each document', async () => {
       // Arrange
       const newUsers = [
         new NewUser({
@@ -349,7 +353,7 @@ describe('BaseRepository', () => {
   });
 
   describe('findById', () => {
-    it('should find a user by their ID', async () => {
+    it('finds a user by their ID', async () => {
       // Arrange
       const newUser = new NewUser({
         email: 'findme@example.com',
@@ -371,7 +375,7 @@ describe('BaseRepository', () => {
       expect(foundUser?.id).toBe(userId);
     });
 
-    it('should return null when user ID does not exist', async () => {
+    it('returns null when user ID does not exist', async () => {
       // Arrange
       const nonExistentId = '507f1f77bcf86cd799439011'; // Valid ObjectId format
 
@@ -382,7 +386,7 @@ describe('BaseRepository', () => {
       expect(foundUser).toBeNull();
     });
 
-    it('should throw an INVALID_ID RepositoryError when given an invalid ID format', async () => {
+    it('throws an INVALID_ID RepositoryError when given an invalid ID format', async () => {
       // Arrange
       const invalidId = 'invalid-id-format';
 
@@ -394,7 +398,7 @@ describe('BaseRepository', () => {
       expect(thrown).toMatchObject({ type: 'INVALID_ID' });
     });
 
-    it('should convert mongoose document to domain model', async () => {
+    it('converts mongoose document to domain model', async () => {
       // Arrange
       const newUser = new NewUser({
         email: 'object@example.com',
@@ -416,7 +420,7 @@ describe('BaseRepository', () => {
       expect(foundUser).not.toHaveProperty('$__');
     });
 
-    it("should populate the user's role and the role's granted resources", async () => {
+    it("populates the user's role and the role's granted resources", async () => {
       // Arrange
       const createdUser = await userRepository.create(
         new NewUser({
@@ -440,7 +444,7 @@ describe('BaseRepository', () => {
       expect(foundUser?.role?.resources[0]?.resource.name).toBe('users');
     });
 
-    it('should map a user whose role no longer exists, keeping its role_id but no role', async () => {
+    it('maps a user whose role no longer exists, keeping its role_id but no role', async () => {
       // Arrange
       const createdUser = await userRepository.create(
         new NewUser({
@@ -462,7 +466,7 @@ describe('BaseRepository', () => {
       expect(foundUser?.role).toBeUndefined();
     });
 
-    it('should throw a PersistanceError when a stored user has no role_id', async () => {
+    it('throws a PersistanceError when a stored user has no role_id', async () => {
       // Arrange - bypass the schema, as a document written before role_id existed would
       const { insertedId } = await UserModel.collection.insertOne({
         email: 'legacy@example.com',
@@ -476,7 +480,7 @@ describe('BaseRepository', () => {
       await expect(userRepository.findById(insertedId.toString())).rejects.toBeInstanceOf(PersistanceError);
     });
 
-    it('should map the stored __v to the version, for the user and its populated role', async () => {
+    it('maps the stored __v to the version, for the user and its populated role', async () => {
       // Arrange
       const { insertedId } = await UserModel.collection.insertOne({
         email: 'versioned@example.com',
@@ -496,7 +500,7 @@ describe('BaseRepository', () => {
       expect(user?.toJSON()).toMatchObject({ version: 7 });
     });
 
-    it('should throw a PersistanceError when a stored user has no __v', async () => {
+    it('throws a PersistanceError when a stored user has no __v', async () => {
       // Arrange - bypass Mongoose, which sets __v on every insert
       const { insertedId } = await UserModel.collection.insertOne({
         email: 'unversioned@example.com',
@@ -527,7 +531,7 @@ describe('BaseRepository', () => {
         new NewUser({ email, password: 'password123', status: 'pending_verification', ug_id: 'ug-1', role_id: roleId }),
       );
 
-    it('should update a user by their ID', async () => {
+    it('updates a user by their ID', async () => {
       // Arrange
       const user = await createUser('update@example.com');
       user.status = 'active';
@@ -543,7 +547,7 @@ describe('BaseRepository', () => {
       expect(updatedUser?.email).toBe('update@example.com'); // Unchanged field
     });
 
-    it('should keep the fields that were not changed', async () => {
+    it('keeps the fields that were not changed', async () => {
       // Arrange
       const user = await createUser('partial@example.com');
       user.email = 'newemail@example.com';
@@ -558,7 +562,7 @@ describe('BaseRepository', () => {
       expect(updatedUser?.ug_id).toBe('ug-1'); // Unchanged
     });
 
-    it('should return null when updating a non-existent user', async () => {
+    it('returns null when updating a non-existent user', async () => {
       // Arrange
       const ghost = new User({
         id: '507f1f77bcf86cd799439011',
@@ -574,7 +578,7 @@ describe('BaseRepository', () => {
       await expect(userRepository.update(ghost.id, ghost)).resolves.toBeNull();
     });
 
-    it('should return null when the user was deleted after it was read', async () => {
+    it('returns null when the user was deleted after it was read', async () => {
       // Arrange
       const user = await createUser('deleted@example.com');
       await userRepository.delete(user.id, user.version);
@@ -584,7 +588,7 @@ describe('BaseRepository', () => {
       await expect(userRepository.update(user.id, user)).resolves.toBeNull();
     });
 
-    it('should return a domain model, not a mongoose document', async () => {
+    it('returns a domain model, not a mongoose document', async () => {
       // Arrange
       const user = await createUser('convert@example.com');
       user.status = 'active';
@@ -597,7 +601,7 @@ describe('BaseRepository', () => {
       expect(updatedUser).not.toHaveProperty('$__');
     });
 
-    it('should create documents at version 0', async () => {
+    it('creates documents at version 0', async () => {
       // Act
       const user = await createUser('version0@example.com');
 
@@ -606,7 +610,7 @@ describe('BaseRepository', () => {
       expect((await userRepository.findById(user.id))?.version).toBe(0);
     });
 
-    it('should advance the version by one and return the user at the new version', async () => {
+    it('advances the version by one and returns the user at the new version', async () => {
       // Arrange
       const user = await createUser('next@example.com');
       user.status = 'active';
@@ -619,7 +623,7 @@ describe('BaseRepository', () => {
       expect((await userRepository.findById(user.id))?.version).toBe(1);
     });
 
-    it('should throw a VERSION_CONFLICT RepositoryError for a stale version and leave the document unchanged', async () => {
+    it('throws a VERSION_CONFLICT RepositoryError for a stale version and leaves the document unchanged', async () => {
       // Arrange - `user` stays at version 0 after the first update moves the stored user to version 1
       const user = await createUser('stale@example.com');
       user.status = 'active';
@@ -637,7 +641,7 @@ describe('BaseRepository', () => {
       expect(stored?.version).toBe(1);
     });
 
-    it('should let only one of two concurrent updates made from the same read succeed', async () => {
+    it('lets only one of two concurrent updates made from the same read succeed', async () => {
       // Arrange
       const created = await createUser('race@example.com');
       const [first, second] = await Promise.all([
@@ -666,7 +670,7 @@ describe('BaseRepository', () => {
   });
 
   describe('delete', () => {
-    it('should delete a user by their ID', async () => {
+    it('deletes a user by their ID', async () => {
       // Arrange
       const newUser = new NewUser({
         email: 'delete@example.com',
@@ -690,7 +694,7 @@ describe('BaseRepository', () => {
       expect(deletedUser).toBeNull();
     });
 
-    it('should return null when deleting a non-existent user', async () => {
+    it('returns null when deleting a non-existent user', async () => {
       // Arrange
       const nonExistentId = '507f1f77bcf86cd799439011';
 
@@ -701,7 +705,7 @@ describe('BaseRepository', () => {
       expect(deleted).toBeNull();
     });
 
-    it('should delete the correct user and leave others intact', async () => {
+    it('deletes the correct user and leaves others intact', async () => {
       // Arrange
       const user1 = new NewUser({
         email: 'user1@example.com',
@@ -735,7 +739,7 @@ describe('BaseRepository', () => {
       expect(existingUser2?.email).toBe('user2@example.com');
     });
 
-    it('should throw a VERSION_CONFLICT RepositoryError for a stale version and keep the document', async () => {
+    it('throws a VERSION_CONFLICT RepositoryError for a stale version and keeps the document', async () => {
       // Arrange - `user` stays at version 0 after an update moves the stored user to version 1
       const user = await userRepository.create(
         new NewUser({
@@ -764,7 +768,7 @@ describe('BaseRepository', () => {
       expect(stored?.version).toBe(1);
     });
 
-    it('should delete at the current version after an update', async () => {
+    it('deletes at the current version after an update', async () => {
       // Arrange
       const user = await userRepository.create(
         new NewUser({
@@ -788,7 +792,7 @@ describe('BaseRepository', () => {
   });
 
   describe('Integration - Multiple operations', () => {
-    it('should handle a complete CRUD workflow', async () => {
+    it('handles a complete CRUD workflow', async () => {
       // Create
       const newUser = new NewUser({
         email: 'workflow@example.com',
@@ -825,7 +829,7 @@ describe('BaseRepository', () => {
       expect(deletedUser).toBeNull();
     });
 
-    it('should handle concurrent operations safely', async () => {
+    it('handles concurrent operations safely', async () => {
       // Arrange
       const users = Array.from(
         { length: 10 },

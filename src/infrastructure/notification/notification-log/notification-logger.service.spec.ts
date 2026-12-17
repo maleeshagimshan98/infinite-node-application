@@ -7,6 +7,7 @@ import { Types } from 'mongoose';
 import { NewNotification, Notification } from '@/domain/app/notification/models/notification';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
 import type { INotificationRepository } from '@/application/interfaces/repositories/notification/notification.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 
 import { NotificationLoggerService } from './notification-logger.service';
 
@@ -27,18 +28,8 @@ const pendingData = {
  *
  * @returns {jest.Mocked<INotificationRepository>} The mocked repository.
  */
-function mockRepository(): jest.Mocked<INotificationRepository> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    findNewestFirst: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
+function mockNotificationRepository(): jest.Mocked<INotificationRepository> {
+  return { ...mockRepository<Notification, NewNotification>(), findNewestFirst: jest.fn() };
 }
 
 describe('NotificationLoggerService', () => {
@@ -47,7 +38,7 @@ describe('NotificationLoggerService', () => {
   let notification: Notification;
 
   beforeEach(() => {
-    repository = mockRepository();
+    repository = mockNotificationRepository();
     service = new NotificationLoggerService(repository);
     notification = new Notification({ ...pendingData, id: '64b7f0c2a1b2c3d4e5f60719', version: 0 });
   });

@@ -17,10 +17,7 @@ import { UserUpdateGate } from '@/domain/app/policies/rbac-policy/user/user-upda
 import type { IUser, INewUser } from '@/domain/user/models/user';
 import type { ICache, IDatabaseMapper, ILogger } from '@/application/interfaces';
 import type { IAppMetadata } from '@/application/interfaces/app/metadata/application-metadata.interface';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 import { LoginApplicationService } from '@/application/services/auth/login.application.service';
 
@@ -41,24 +38,6 @@ const APP_METADATA: IAppMetadata = {
   environment: 'test',
   verificationCodeSecret: 'test-verification-code-secret-0123456789abcdef',
 };
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Build the user as UserService reads or returns it.

@@ -111,10 +111,11 @@ describe('RateLimitFailoverStore', () => {
     });
 
     it('propagates the error if the fallback store also fails', async () => {
+      const fallbackError = new Error('fallback down');
       primaryStore.increment.mockRejectedValue(new Error('primary down'));
-      fallbackStore.increment.mockRejectedValue(new Error('fallback down'));
+      fallbackStore.increment.mockRejectedValue(fallbackError);
 
-      await expect(store.increment('client-1')).rejects.toThrow('fallback down');
+      await expect(store.increment('client-1')).rejects.toBe(fallbackError);
       expect(logger.logWarn).toHaveBeenCalledTimes(1);
     });
   });

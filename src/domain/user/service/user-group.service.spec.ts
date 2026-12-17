@@ -4,10 +4,7 @@
 
 import { UserGroup } from '@/domain/user/models/user-group';
 import type { IUserGroup } from '@/domain/user/models/user-group';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { IUserGroupRepository } from '@/application/interfaces/repositories/user-groups/user-group.repository.interface';
 import type { IUserRepository } from '@/application/interfaces/repositories/user/user.repository.interface';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
@@ -16,24 +13,6 @@ import { UserGroupService } from './user-group.service';
 
 const GROUP_ID = '65f1a2b3c4d5e6f708192a3b';
 const DEFAULT_GROUP_ID = '65f1a2b3c4d5e6f708192a3c';
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Build a user group as the repository returns it.

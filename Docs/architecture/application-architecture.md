@@ -106,13 +106,14 @@ src/
 │       ├── models/              # Domain models (+ guards/{model}.guards.ts type guards when needed)
 │       ├── policies/            # Access gates, {name}.gate.ts (app/policies/rbac-policy holds the RBAC gates)
 │       └── service/             # Domain services
-└── infrastructure/
-    ├── core/                    # Driver, factory and circuit breaker contracts; DriverError, CircuitOpenError
-    ├── persistance/database/    # Mongoose service, repositories/mongoose/{feature}/, seeders/, indexes/, errors/
-    ├── cache/ email/ health/ http/ logger/ push-notification/ queue/ socket/ storage/
-    ├── notification/            # notification-log/ (the notification log writer; not wired yet)
-    ├── infrastructure.loader.ts
-    └── infrastructure.manager.ts
+├── infrastructure/
+│   ├── core/                    # Driver, factory and circuit breaker contracts; DriverError, CircuitOpenError
+│   ├── persistance/database/    # Mongoose service, repositories/mongoose/{feature}/, seeders/, indexes/, errors/
+│   ├── cache/ email/ health/ http/ logger/ push-notification/ queue/ socket/ storage/
+│   ├── notification/            # notification-log/ (the notification log writer; not wired yet)
+│   ├── infrastructure.loader.ts
+│   └── infrastructure.manager.ts
+└── shared/test-utils/           # Helpers shared by specs (mockRepository()); specs only, never built into dist/
 ```
 
 ## 4. How the DI container is composed

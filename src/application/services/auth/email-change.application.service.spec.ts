@@ -21,10 +21,7 @@ import type { IDatabaseMapper, ILogger } from '@/application/interfaces';
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
 import type { IEmailService } from '@/application/interfaces/infrastructure/email-service.interface';
-import type {
-  IBaseRepository,
-  IVersionedEntity,
-} from '@/application/interfaces/repositories/base.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { IEmailVerificationCodeRepository } from '@/application/interfaces/repositories/auth/email-verification-code.repository.interface';
 import type { IRoleRepository } from '@/application/interfaces/repositories/auth/role.repository.interface';
 import type { IUserGroupRepository } from '@/application/interfaces/repositories/user-groups/user-group.repository.interface';
@@ -52,24 +49,6 @@ const APP_METADATA: IAppMetadata = {
   environment: 'test',
   verificationCodeSecret: SECRET,
 };
-
-/**
- * Build a mocked repository with every base method stubbed.
- *
- * @returns {jest.Mocked<IBaseRepository<D, N>>} The mocked repository.
- */
-function mockRepository<D extends IVersionedEntity, N>(): jest.Mocked<IBaseRepository<D, N>> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
-}
 
 /**
  * Build a stored email change code of the user USER_ID.

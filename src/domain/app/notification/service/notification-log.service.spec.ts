@@ -3,7 +3,9 @@
  */
 
 import { Notification } from '@/domain/app/notification/models/notification';
+import type { NewNotification } from '@/domain/app/notification/models/notification';
 import type { INotificationRepository } from '@/application/interfaces/repositories/notification/notification.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import { DomainServiceError } from '@/domain/base/service/domain-service.error';
 import { InfrastructureError } from '@/application/interfaces/errors/infrastructure.error';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
@@ -17,18 +19,8 @@ const NOTIFICATION_ID = '65f1a2b3c4d5e6f708192a3b';
  *
  * @returns {jest.Mocked<INotificationRepository>} The mocked repository.
  */
-function mockRepository(): jest.Mocked<INotificationRepository> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    findNewestFirst: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
+function mockNotificationRepository(): jest.Mocked<INotificationRepository> {
+  return { ...mockRepository<Notification, NewNotification>(), findNewestFirst: jest.fn() };
 }
 
 /**
@@ -55,7 +47,7 @@ describe('NotificationLogService', () => {
   let service: NotificationLogService;
 
   beforeEach(() => {
-    repository = mockRepository();
+    repository = mockNotificationRepository();
     service = new NotificationLogService(repository);
   });
 

@@ -7,8 +7,10 @@ import { once } from 'events';
 import express from 'express';
 
 import { Notification } from '@/domain/app/notification/models/notification';
+import type { NewNotification } from '@/domain/app/notification/models/notification';
 import { NotificationLogService } from '@/domain/app/notification/service/notification-log.service';
 import type { INotificationRepository } from '@/application/interfaces/repositories/notification/notification.repository.interface';
+import { mockRepository } from '@/shared/test-utils/mock-repository.helper';
 import type { ILogger } from '@/application/interfaces/infrastructure/logger.interface';
 import { RepositoryError } from '@/application/interfaces/errors/repository.error';
 
@@ -68,18 +70,8 @@ type ApiBody = { paginated: boolean; data: Record<string, unknown>[] };
  *
  * @returns {jest.Mocked<INotificationRepository>} The mocked repository.
  */
-function mockRepository(): jest.Mocked<INotificationRepository> {
-  return {
-    create: jest.fn(),
-    bulkCreate: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    find: jest.fn(),
-    findNewestFirst: jest.fn(),
-    count: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
+function mockNotificationRepository(): jest.Mocked<INotificationRepository> {
+  return { ...mockRepository<Notification, NewNotification>(), findNewestFirst: jest.fn() };
 }
 
 /**
@@ -114,7 +106,7 @@ describe('NotificationLogController', () => {
     logDebug: jest.fn(),
     logWarn: jest.fn(),
   };
-  const repository = mockRepository();
+  const repository = mockNotificationRepository();
   const controller = new NotificationLogController(new NotificationLogService(repository), repository, logger);
   let server: Server;
   let baseUrl: string;
