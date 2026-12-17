@@ -50,6 +50,16 @@
       "key": "roleETag",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "tenantVersion",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "tenantETag",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -62,7 +72,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/health",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/health",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "health"]
             },
@@ -75,7 +85,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}{{apiPrefix}}/health",
+                  "raw": "{{baseUrl}}/{{apiPrefix}}/health",
                   "host": ["{{baseUrl}}"],
                   "path": ["{{apiPrefix}}", "health"]
                 },
@@ -101,7 +111,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/health/live",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/health/live",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "health", "live"]
             },
@@ -115,7 +125,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/health/ready",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/health/ready",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "health", "ready"]
             },
@@ -159,10 +169,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"SecurePassword123!\",\n  \"status\": \"pending_verification\",\n  \"cg_id\": \"default-customer-group-id\"\n}"
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"SecurePassword123!\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/register",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/register",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "register"]
             },
@@ -176,7 +186,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/verify-email?email=test@example.com&code=abc123xyz",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/verify-email?email=test@example.com&code=abc123xyz",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "verify-email"],
               "query": [
@@ -222,7 +232,7 @@
               "raw": "{\n  \"email\": \"test@example.com\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/resend-verification-email",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/resend-verification-email",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "resend-verification-email"]
             },
@@ -264,7 +274,7 @@
               "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"SecurePassword123!\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/login",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/login",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "login"]
             },
@@ -303,7 +313,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/refresh",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/refresh",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "refresh"]
             },
@@ -323,7 +333,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/validate",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/validate",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "validate"]
             },
@@ -358,7 +368,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/logout",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/logout",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "logout"]
             },
@@ -399,7 +409,7 @@
               "raw": "{\n  \"email\": \"test@example.com\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/forgot-password",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/forgot-password",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "forgot-password"]
             },
@@ -422,7 +432,7 @@
               "raw": "{\n  \"email\": \"test@example.com\",\n  \"verification_code\": \"abc123xyz\",\n  \"password\": \"NewSecurePassword123!\",\n  \"password_confirmation\": \"NewSecurePassword123!\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/reset-password",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/reset-password",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "reset-password"]
             },
@@ -483,7 +493,7 @@
               "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"SecurePassword123!\",\n  \"status\": \"pending_verification\",\n  \"ug_id\": \"default-user-group-id\",\n  \"role_id\": \"default-role-id\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/users",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/users",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "users"]
             },
@@ -503,7 +513,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/users?page=1&limit=10",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/users?page=1&limit=10",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "users"],
               "query": [
@@ -533,7 +543,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/users/{{userId}}",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/users/{{userId}}",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "users", "{{userId}}"]
             },
@@ -591,7 +601,7 @@
               "raw": "{\n  \"version\": {{userVersion}},\n  \"status\": \"active\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/users/{{userId}}",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/users/{{userId}}",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "users", "{{userId}}"]
             },
@@ -624,6 +634,129 @@
           ]
         },
         {
+          "name": "Change Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Every session of the user ends, this one included: log in again with the new password",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('authToken', '');",
+                  "    pm.environment.set('authToken', '');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"SecurePassword123!\",\n  \"new_password\": \"NewSecurePassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/users/{{userId}}/password-change",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "users", "{{userId}}", "password-change"]
+            },
+            "description": "Change the caller's own password, after checking `current_password`. `{{userId}}` must be the caller's own id: another user's id is answered with 403, whatever the caller's role grants. The response holds only the user's id. Every session of the user ends, the one making this request included: log in again with the new password."
+          },
+          "response": []
+        },
+        {
+          "name": "Request Email Change",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new-email@example.com\",\n  \"current_password\": \"SecurePassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/users/{{userId}}/email-change",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "users", "{{userId}}", "email-change"]
+            },
+            "description": "Request a change of the caller's own email, after checking `current_password`. A code is emailed to the new address and the request is answered with 202; the account keeps its current email until Confirm Email Change. `{{userId}}` must be the caller's own id: another user's id is answered with 403, whatever the caller's role grants."
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm Email Change",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    // `data` is always an array: a single record is its first item",
+                  "    const item = Array.isArray(jsonData.data) ? jsonData.data[0] : jsonData.data;",
+                  "    if (item && typeof item.version === 'number') {",
+                  "        pm.collectionVariables.set('userVersion', item.version);",
+                  "        pm.environment.set('userVersion', item.version);",
+                  "    }",
+                  "    const etag = pm.response.headers.get('ETag');",
+                  "    if (etag) {",
+                  "        pm.collectionVariables.set('userETag', etag);",
+                  "        pm.environment.set('userETag', etag);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"abc123xyz\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/users/{{userId}}/email-change/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "users", "{{userId}}", "email-change", "verify"]
+            },
+            "description": "Confirm a change of the caller's own email with the code sent to the new address by Request Email Change. The response carries the user, with the new email, and its `ETag`; both its `version` and its `ETag` are stored in `{{userVersion}}` and `{{userETag}}`. `{{userId}}` must be the caller's own id: another user's id is answered with 403, whatever the caller's role grants."
+          },
+          "response": []
+        },
+        {
           "name": "Delete User",
           "request": {
             "method": "DELETE",
@@ -640,7 +773,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/users/{{userId}}",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/users/{{userId}}",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "users", "{{userId}}"],
               "query": [
@@ -708,7 +841,7 @@
               "raw": "{\n  \"name\": \"orders\",\n  \"description\": \"Order management resource\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/resources",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/resources",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "resources"]
             },
@@ -728,7 +861,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/resources?page=1&limit=10",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/resources?page=1&limit=10",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "resources"],
               "query": [
@@ -758,7 +891,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/resources/{{resourceId}}",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/resources/{{resourceId}}",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "resources", "{{resourceId}}"]
             },
@@ -816,7 +949,7 @@
               "raw": "{\n  \"version\": {{resourceVersion}},\n  \"description\": \"Updated order management resource\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/resources/{{resourceId}}",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/resources/{{resourceId}}",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "resources", "{{resourceId}}"]
             },
@@ -865,7 +998,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/resources/{{resourceId}}",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/resources/{{resourceId}}",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "resources", "{{resourceId}}"],
               "query": [
@@ -933,7 +1066,7 @@
               "raw": "{\n  \"name\": \"order-manager\",\n  \"description\": \"Can manage orders\",\n  \"default\": false,\n  \"resource_permissions\": [\n    {\n      \"resource_id\": \"{{resourceId}}\",\n      \"permission\": {\n        \"read\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"write\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"update\": [\n          { \"type\": \"OWN\" }\n        ],\n        \"delete\": []\n      }\n    }\n  ]\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/roles",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/roles",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "roles"]
             },
@@ -953,7 +1086,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/roles?page=1&limit=10",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/roles?page=1&limit=10",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "roles"],
               "query": [
@@ -983,7 +1116,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/roles/{{roleId}}",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/roles/{{roleId}}",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "roles", "{{roleId}}"]
             },
@@ -1041,7 +1174,7 @@
               "raw": "{\n  \"version\": {{roleVersion}},\n  \"description\": \"Can manage and review orders\",\n  \"resource_permissions\": [\n    {\n      \"resource_id\": \"{{resourceId}}\",\n      \"permission\": {\n        \"read\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"write\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"update\": [\n          { \"type\": \"ALL\" }\n        ],\n        \"delete\": [\n          { \"type\": \"OWN\" }\n        ]\n      }\n    }\n  ]\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/roles/{{roleId}}",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/roles/{{roleId}}",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "roles", "{{roleId}}"]
             },
@@ -1090,7 +1223,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}{{apiPrefix}}/auth/roles/{{roleId}}",
+              "raw": "{{baseUrl}}/{{apiPrefix}}/auth/roles/{{roleId}}",
               "host": ["{{baseUrl}}"],
               "path": ["{{apiPrefix}}", "auth", "roles", "{{roleId}}"],
               "query": [
@@ -1102,6 +1235,379 @@
               ]
             },
             "description": "Delete a role by its id. Send the version of the role you read, as its ETag in `If-Match` (`{{roleETag}}`) or as the `version` query parameter (`{{roleVersion}}`; enable it and disable the header). Without either the request is answered with 400; a stale `If-Match` with 412, a stale `version` with 409, and nothing is deleted."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tenants",
+      "item": [
+        {
+          "name": "Create Tenant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const jsonData = pm.response.json();",
+                  "    // `data` is always an array: a single record is its first item",
+                  "    const item = Array.isArray(jsonData.data) ? jsonData.data[0] : jsonData.data;",
+                  "    if (item && item.id) {",
+                  "        pm.collectionVariables.set('tenantId', item.id);",
+                  "        pm.environment.set('tenantId', item.id);",
+                  "    }",
+                  "    if (item && typeof item.version === 'number') {",
+                  "        pm.collectionVariables.set('tenantVersion', item.version);",
+                  "        pm.environment.set('tenantVersion', item.version);",
+                  "    }",
+                  "    const etag = pm.response.headers.get('ETag');",
+                  "    if (etag) {",
+                  "        pm.collectionVariables.set('tenantETag', etag);",
+                  "        pm.environment.set('tenantETag', etag);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme\",\n  \"description\": \"Acme Corporation\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/app/tenants",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "app", "tenants"]
+            },
+            "description": "Create a new tenant, owned by the caller: its `created_by` is always the caller's id, and the body can't set it. Needs a write grant of type `ALL` on the tenant resource."
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Tenants",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/app/tenants?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "app", "tenants"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get a paginated list of every tenant. Needs a read grant of type `ALL` on the tenant resource."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Tenant By Id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/app/tenants/{{tenantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "app", "tenants", "{{tenantId}}"]
+            },
+            "description": "Get a single tenant by its id. A tenant the caller can't reach is answered with 403. Stores its `version` in `{{tenantVersion}}` and its `ETag` header in `{{tenantETag}}`, for Update Tenant and Delete Tenant. Repeating the request with `If-None-Match: <ETag>` is answered with 304 while it is unchanged."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    // `data` is always an array: a single record is its first item",
+                  "    const item = Array.isArray(jsonData.data) ? jsonData.data[0] : jsonData.data;",
+                  "    if (item && typeof item.version === 'number') {",
+                  "        pm.collectionVariables.set('tenantVersion', item.version);",
+                  "        pm.environment.set('tenantVersion', item.version);",
+                  "    }",
+                  "    const etag = pm.response.headers.get('ETag');",
+                  "    if (etag) {",
+                  "        pm.collectionVariables.set('tenantETag', etag);",
+                  "        pm.environment.set('tenantETag', etag);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Tenant",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{tenantETag}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{tenantVersion}},\n  \"description\": \"Acme Corporation, EU region\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/app/tenants/{{tenantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "app", "tenants", "{{tenantId}}"]
+            },
+            "description": "Update a tenant by its id. A tenant the caller can't reach is answered with 403, before the version is checked. Send the version of the tenant you read either as `version` in the body (`{{tenantVersion}}`) or as its ETag in the `If-Match` header (`{{tenantETag}}`; enable the header and drop `version` from the body). Create, Get By Id and Update store both. A stale `version` is answered with 409 (CONFLICT), a stale `If-Match` with 412 (Precondition Failed), and nothing changes; read it again and retry. Sending neither, or both with different versions, is answered with 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    // `data` is always an array: a single record is its first item",
+                  "    const item = Array.isArray(jsonData.data) ? jsonData.data[0] : jsonData.data;",
+                  "    if (item && typeof item.version === 'number') {",
+                  "        pm.collectionVariables.set('tenantVersion', item.version);",
+                  "        pm.environment.set('tenantVersion', item.version);",
+                  "    }",
+                  "    const etag = pm.response.headers.get('ETag');",
+                  "    if (etag) {",
+                  "        pm.collectionVariables.set('tenantETag', etag);",
+                  "        pm.environment.set('tenantETag', etag);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Tenant",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{tenantETag}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/app/tenants/{{tenantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "app", "tenants", "{{tenantId}}"],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "{{tenantVersion}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Delete a tenant by its id. A tenant the caller can't reach is answered with 403, before the version is checked. Send the version of the tenant you read, as its ETag in `If-Match` (`{{tenantETag}}`) or as the `version` query parameter (`{{tenantVersion}}`; enable it and disable the header). Without either the request is answered with 400; a stale `If-Match` with 412, a stale `version` with 409, and nothing is deleted."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Email Logs",
+      "item": [
+        {
+          "name": "Get All Emails",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    // Store the newest email's id for Get Email By Id",
+                  "    const item = Array.isArray(jsonData.data) ? jsonData.data[0] : null;",
+                  "    if (item && item.id) {",
+                  "        pm.collectionVariables.set('emailId', item.id);",
+                  "        pm.environment.set('emailId', item.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/app/emails?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "app", "emails"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get a paginated list of logged emails, newest first. Each record leaves out the email's body and its transport error. Stores the first email's id in `{{emailId}}`, for Get Email By Id. Needs a read grant of type `ALL` on the email log resource."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Email By Id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/app/emails/{{emailId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "app", "emails", "{{emailId}}"]
+            },
+            "description": "Get a single logged email by its id, without its body or its transport error. Needs a read grant of type `ALL` on the email log resource."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notification Logs",
+      "item": [
+        {
+          "name": "Get All Notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const jsonData = pm.response.json();",
+                  "    // Store the newest notification's id for Get Notification By Id",
+                  "    const item = Array.isArray(jsonData.data) ? jsonData.data[0] : null;",
+                  "    if (item && item.id) {",
+                  "        pm.collectionVariables.set('notificationId', item.id);",
+                  "        pm.environment.set('notificationId', item.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/app/notifications?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "app", "notifications"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get a paginated list of logged notifications, newest first, one record per channel a notification went out on. Stores the first notification's id in `{{notificationId}}`, for Get Notification By Id. Needs a read grant of type `ALL` on the notification log resource."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Notification By Id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{apiPrefix}}/app/notifications/{{notificationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{apiPrefix}}", "app", "notifications", "{{notificationId}}"]
+            },
+            "description": "Get a single logged notification by its id. The response carries the notification's `ETag`. Needs a read grant of type `ALL` on the notification log resource."
           },
           "response": []
         }
